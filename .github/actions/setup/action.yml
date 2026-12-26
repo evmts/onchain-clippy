@@ -12,7 +12,6 @@ runs:
     - name: Setup bun
       uses: oven-sh/setup-bun@v2
 
-    # Step 3: Install Biome
-    - name: Install Biome
-      run: bun install @biomejs/biome
+    - name: Install locked dependencies
+      run: bunx pnpm@9.15.9 install --frozen-lockfile --ignore-scripts
       shell: bash

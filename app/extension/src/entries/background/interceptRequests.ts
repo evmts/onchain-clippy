@@ -25,7 +25,7 @@ function startMessageListener() {
 		// console.log(message.value)
 
 		// tevm simulate transaction
-		const { abi } = await resolveSimulateArgs(message.to, Number.parseInt('0x2105', 16))
+		const { abi } = await resolveSimulateArgs(message.to, 0x2105)
 		const { functionName, args } = decodeFunctionData({
 			abi,
 			data: message.data,
@@ -40,7 +40,7 @@ function startMessageListener() {
 			skipBalance: true,
 		}
 
-		const result = await simulateTx(params, Number.parseInt('0x2105', 16))
+		const result = await simulateTx(params, 0x2105)
 
 		console.log(result)
 	}

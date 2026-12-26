@@ -28,7 +28,7 @@ export default defineConfig({
 				chunkFileNames: '[name].js',
 				manualChunks: {
 					vendor: ['@shazow/whatsabi', 'viem'],
-          vendorx: []
+					vendorx: [],
 				},
 			},
 			external: ['fs', 'path'],
