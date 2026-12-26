@@ -7,7 +7,7 @@
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/evmts/onchain-clippy.git",
-		"directory": "core/light-client"
+		"directory": "packages/light-client"
 	},
 	"exports": {
 		"./package.json": "./package.json",

@@ -2,7 +2,7 @@
 
 > "Looks like you're trying to buy a shitcoin! Would you like help staying safe?" - Your trusted AI assistant running in a Trusted Execution Environment (TEE)
 
-[![CI](https://github.com/hidd3n19/onchain-clippy/actions/workflows/bun.yml/badge.svg)](https://github.com/hidd3n19/onchain-clippy/actions/workflows/bun.yml)
+[![CI](https://github.com/evmts/onchain-clippy/actions/workflows/bun.yml/badge.svg)](https://github.com/evmts/onchain-clippy/actions/workflows/bun.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Twitter Follow](https://img.shields.io/twitter/follow/FUCORY?style=social)](https://twitter.com/FUCORY)
 
@@ -28,16 +28,21 @@ Up to 42,069 AI16z tokens are up for grabs! Check our issues for bounty-eligible
 
 ## 🚀 Getting Started
 
-Only requirement is Docker
+With Git and Docker Compose installed, check the service definition from the repository root.
 
-1. Clone this bad boy
 ```bash
-git clone https://github.com/evmts/tee-light-client
+git clone https://github.com/evmts/onchain-clippy.git
+cd onchain-clippy
+docker compose config --services
 ```
 
-2. Release the kraken
+You should see `helios`. This check runs without building the image or contacting an RPC provider.
+
+To run Helios, use a host that supports `linux/amd64` and provides the `/var/run/tappd.sock` mount. Set `EXECUTION_RPC_URL` to your Ethereum execution endpoint in your shell, then override the image’s default command for this run.
+
 ```bash
-docker compose up
+docker compose run --build --rm --service-ports helios \
+  /usr/local/bin/helios ethereum --execution-rpc "${EXECUTION_RPC_URL:?Set EXECUTION_RPC_URL}"
 ```
 
 ## 🛠️ Features
