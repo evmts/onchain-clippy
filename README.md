@@ -105,7 +105,7 @@ To maintain order in the chaos and ensure fair bounty distribution:
 
 2. **SNS Requirement**:
    - All contributions must include your SNS address for token distribution
-   - Add your SNS to your PR description: `SNS: your-name.eth`
+   - Add your SNS to your PR description: `SNS: your-name.sol`
    - No SNS = No tokens (but we still love you!)
    - If you provide a regular solana address we will likely angerly still gift
 

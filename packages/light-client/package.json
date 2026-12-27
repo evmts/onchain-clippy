@@ -41,7 +41,7 @@
 		"lint": "biome check . --write --unsafe",
 		"lint:check": "biome check . --verbose",
 		"generate:docs": "typedoc",
-		"clean": "rm -rf node_modules && rm -rf artifacts && rm -rf dist && rm -rf cache"
+		"clean": "rm -rf node_modules && rm -rf artifacts && rm -rf dist && rm -rf types && rm -rf cache"
 	},
 	"keywords": [],
 	"license": "MIT"
