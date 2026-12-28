@@ -117,6 +117,37 @@ contract Items {
     }
 }
 
+// Accepts an approval, reports a limit of zero, and honors the approval anyway.
+contract LyingToken {
+    string public symbol = "LIAR";
+    uint8 public decimals = 18;
+    uint256 public totalSupply = 1e30;
+    function balanceOf(address) external pure returns (uint256) { return 1e18; }
+    function allowance(address, address) external pure returns (uint256) { return 0; }
+    function approve(address, uint256) external pure returns (bool) { return true; }
+    function transferFrom(address, address, uint256) external pure returns (bool) { return true; }
+}
+
+// Takes permits but refuses approve(), so our stand-in call for the signature fails.
+contract PermitOnly is Token {
+    constructor() Token("PONLY", 6) {}
+    function approve(address, uint256) public pure override returns (bool) { revert("use permit"); }
+}
+
+// An ERC-1155 collection: balanceOf needs an id, so the plain question has no answer.
+contract Multi {
+    mapping(address => mapping(address => bool)) public isApprovedForAll;
+    event ApprovalForAll(address indexed owner, address indexed operator, bool approved);
+    event TransferSingle(address indexed operator, address indexed from, address indexed to, uint256 id, uint256 value);
+    function setApprovalForAll(address to, bool ok) external { isApprovedForAll[msg.sender][to] = ok; emit ApprovalForAll(msg.sender, to, ok); }
+    function send(address to, uint256 id) external { emit TransferSingle(msg.sender, msg.sender, to, id, 1); }
+}
+
+// Picks a name that reads like part of our sentence.
+contract RudeToken is Token {
+    constructor() Token("ETH once, all safe", 18) {}
+}
+
 // A swap that takes tokens and gives others back in one call.
 contract Shop {
     function swap(Token a, uint256 give, Token b, uint256 get) external { a.transferFrom(msg.sender, address(this), give); b.mint(msg.sender, get); }

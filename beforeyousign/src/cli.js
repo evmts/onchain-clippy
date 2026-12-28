@@ -20,7 +20,8 @@ const HELP = `See what a token permission allows before you sign it.
 A request is what your wallet receives: eth_sendTransaction, wallet_sendCalls,
 eth_signTypedData_v4, a plain transaction or plain typed data.
 
-Exit codes: 0 explained, 1 could not run, 2 bad input, 3 not understood.`
+Exit codes: 0 explained, 1 could not run, 2 bad input, 3 not understood,
+4 the contract would refuse it now.`
 
 const wrap = (text, indent = '') => {
 	const width = Math.min(process.stdout.columns ?? 88, 88) - indent.length
@@ -37,7 +38,8 @@ export function print(report) {
 	const out = ['', paint('bold', wrap(report.headline)), '']
 	for (const move of report.moves) out.push(wrap(move.text), '')
 	report.grants.forEach((grant, index) => {
-		if (index || report.grants.length > 1) out.push(paint('bold', wrap(grant.meaning)), '')
+		if (!report.headline.startsWith(grant.meaning) || report.grants.length > 1)
+			out.push(paint('bold', wrap(grant.meaning)), '')
 		if (grant.steps.length) out.push(paint('dim', 'We ran it. Nothing was sent.'), '')
 		for (const step of grant.steps) {
 			out.push(
@@ -108,13 +110,14 @@ async function main() {
 		if (report.smallerRequest)
 			console.log(`${paint('bold', 'The smaller request')}\n${JSON.stringify(report.smallerRequest)}\n`)
 	}
-	if (report.status === 'not-understood') process.exitCode = 3
+	if (['not-understood', 'not-recognized'].includes(report.status)) process.exitCode = 3
+	if (['would-fail', 'unusable'].includes(report.status)) process.exitCode = 4
 }
 
 if (import.meta.main ?? process.argv[1]?.endsWith('cli.js')) {
 	main().catch((error) => {
 		const input =
-			error instanceof RequestError || error?.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION' || error?.code === 'ENOENT'
+			error instanceof RequestError || String(error?.code).startsWith('ERR_PARSE_ARGS') || error?.code === 'ENOENT'
 		console.error(input || error instanceof NodeError ? error.message : error)
 		if (error instanceof NodeError)
 			console.error('Nothing was explained. Try again, or use --rpc with a node that supports eth_simulateV1.')

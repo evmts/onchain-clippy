@@ -4,6 +4,10 @@ See what a token permission allows, now and later, before you sign it.
 
 A wallet preview shows what moves today. A token approval moves nothing today, so the preview looks harmless. BeforeYouSign runs the request, then runs what the request allows: the withdrawal right after you sign, another one after a payment arrives a year later, and one more after you switch the permission off.
 
+![The page shows a permit signature: the spender takes the balance now, a year later, and after the limit was set to zero](page/screenshot.png)
+
+The same result from the command line:
+
 ```
 0x9e5b…9051 can take all your USDC, now and whenever more arrives.
 
@@ -41,7 +45,7 @@ node src/cli.js request.json --rpc http://localhost:8545
 node src/cli.js request.json --limit 100    # the same request, asking for less
 ```
 
-`--json` prints the full report. The exit code is 0 when the request was explained, 1 when it could not run, 2 for bad input and 3 when we do not understand the request.
+`--json` prints the full report. The exit code is 0 when the request was explained, 1 when it could not run, 2 for bad input, 3 when we do not understand the request and 4 when the contract would refuse it now.
 
 **In your wallet or app.** Pass any EIP-1193 provider whose node supports `eth_simulateV1`:
 
@@ -81,12 +85,13 @@ Anything else is named and refused, with exit code 3. We never call a request sa
 1. Read the request. For a signature, read only the fields its type covers. Extra fields in the message are ignored because they are never signed.
 2. Pin the latest block and run the request with `eth_simulateV1`. A signature does not exist yet, so we run the direct call that leaves the same state.
 3. Find each permission from the request and from `Approval` events. Then read the limit before and after from the contract.
-4. Withdraw as the spender, by calling the token directly. This does not run the spender’s own code, so a spender cannot hide by acting differently in a simulation.
+4. Withdraw as the spender, by calling the token, or Permit2, directly. This does not run the spender’s own code, so a spender cannot hide by acting differently in a simulation.
 5. Measure every result from the account’s balance. A call that reports success and moves nothing is not counted.
 
 ## Limits
 
 - The replay shows what an address *could* do. It does not judge whether you should trust it.
+- The answer is only as honest as the node. A node you do not trust could report a refusal that is not real.
 - State can change after the pinned block. A token contract can also detect simulation or change its rules.
 - Permissions are found from known calls and standard events. A token with its own scheme can hide one.
 - We do not read the order attached to a Permit2 witness signature, or explain marketplace orders, account delegation (EIP-7702) or wallet permission requests (ERC-7715).

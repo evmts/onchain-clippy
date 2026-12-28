@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { MAX_UINT256, PERMIT2, SELECTOR, encode } from '../src/abi.js'
 import { encodeType, limitRequest, readCalls, readSignature } from '../src/decode.js'
 import { examples } from '../src/examples.js'
+import { http } from '../src/node.js'
 import { readRequest } from '../src/request.js'
 import { amount, date, parseAmount } from '../src/words.js'
 
@@ -117,6 +118,20 @@ test('amounts round down and survive a round trip', () => {
 		const shown = amount(value, 18, 18)
 		if (!shown.startsWith('less')) assert.ok(parseAmount(shown, 18) <= value)
 	}
+})
+
+test('a busy node is asked once more before giving up', async () => {
+	const answers = [new Response('slow down', { status: 429 }), Response.json({ result: '0x1' })]
+	assert.equal(
+		await http('http://node.test', { fetch: async () => answers.shift(), pause: 0 }).request({ method: 'eth_chainId' }),
+		'0x1',
+	)
+	await assert.rejects(
+		http('http://node.test', { fetch: async () => new Response('', { status: 503 }), pause: 0 }).request({
+			method: 'eth_chainId',
+		}),
+		/HTTP 503/,
+	)
 })
 
 test('dates beyond the calendar do not crash', () => {

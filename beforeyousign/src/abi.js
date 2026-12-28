@@ -39,6 +39,8 @@ export const TOPIC = {
 	approval: '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925',
 	approvalForAll: '0x17307eab39ab6107e8899845ad3d59bd9653f200f220920489ca2b5937696c31',
 	permit2Approval: '0xda9fa7c1b00402c17d0161b249b1ab8bbec047c5a52207b9c112deffd817036b',
+	transferSingle: '0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62',
+	transferBatch: '0x4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb',
 	permit2Permit: '0xc6a377bfc4eb120024a8ac08eef205be16b817020812c73223e81d1bdb9708ec',
 }
 
@@ -89,7 +91,7 @@ export function reader(hex) {
 const CONTROL = /[\p{C}\p{Zl}\p{Zp}]/gu
 
 /** Decodes a token's `symbol()`, which may be a string or bytes32. The token picks this text, so strip anything unprintable. */
-export function text(hex) {
+export function text(hex, max = 24) {
 	const data = reader(hex)
 	const size = (hex.length - 2) / 64
 	let bytes
@@ -98,5 +100,5 @@ export function text(hex) {
 	const decoded = new TextDecoder().decode(
 		Uint8Array.from(bytes.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16)),
 	)
-	return decoded.replace(CONTROL, '').trim().slice(0, 24)
+	return decoded.replace(CONTROL, '').trim().slice(0, max)
 }

@@ -1,7 +1,6 @@
 import { examples } from '../src/examples.js'
 import { http, NodeError, RequestError, explain, parseAmount, publicNode, withLimit } from '../src/index.js'
 import { readRequest } from '../src/request.js'
-import { amount } from '../src/words.js'
 
 const $ = (id) => document.getElementById(id)
 /** Builds elements from text only. Token names and revert reasons come from contracts, so they never become markup. */
@@ -110,7 +109,7 @@ function permission(grant, report, view, many) {
 	return el(
 		'article',
 		{ class: 'permission' },
-		many ? el('h3', {}, grant.meaning) : null,
+		many || !report.headline.startsWith(grant.meaning) ? el('h3', {}, grant.meaning) : null,
 		grant.steps.length ? replay(grant) : null,
 		grant.notes.length
 			? el(
@@ -166,7 +165,7 @@ function less(grant, report, view) {
 		id: 'limit',
 		inputmode: 'decimal',
 		autocomplete: 'off',
-		value: view.limit ?? (grant.unlimited ? '' : amount(grant.after, decimals, decimals ?? 0)),
+		value: view.limit ?? '',
 		placeholder: '100',
 		'aria-label': `Limit in ${symbol ?? 'tokens'}`,
 		'aria-describedby': 'limit-problem',
@@ -180,7 +179,14 @@ function less(grant, report, view) {
 			input.setAttribute('aria-invalid', 'true')
 			return input.focus()
 		}
-		run(withLimit(view.input, value, { account: report.account }), {
+		let smaller
+		try {
+			smaller = withLimit(view.input, value, { account: report.account })
+		} catch (error) {
+			problem.textContent = `${error.message}.`
+			return input.focus()
+		}
+		run(smaller, {
 			limit: input.value.trim(),
 			original: view.original,
 		})

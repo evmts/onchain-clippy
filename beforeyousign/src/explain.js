@@ -1,5 +1,5 @@
 import { MAX_UINT256, PERMIT2, SELECTOR, encode } from './abi.js'
-import { limitRequest, readCalls, readSignature } from './decode.js'
+import { limitRequest, readCalls, readSignature, recognizes } from './decode.js'
 import { Replay, drain, drainGateway, number, offCalls, survey } from './replay.js'
 import { readRequest } from './request.js'
 import { describe } from './words.js'
@@ -47,10 +47,18 @@ export async function explain(input, { provider, account, chainId } = {}) {
 		chainId: replay.chainId,
 		block: { number: replay.number, time: replay.time },
 		signature: signature && { ...signatureFacts(signature), usable },
-		status: found.failed ? 'would-fail' : usable && usable !== 'ready' ? 'unusable' : 'explained',
-		failure: found.failed?.reason ?? null,
+		status: 'explained',
+		failure: found.failed && { reason: found.failed.reason },
 		moves: [...found.moved].map((token) => found.assets.get(token)).filter(({ before, after }) => before !== after),
+		items: found.items.map((item) => ({ ...item, asset: found.assets.get(item.token) })),
+		more: found.more,
+		assumedChain: request.chainId === null || (request.typed !== null && request.typed.domain?.chainId === undefined),
 	}
+	// In a batch, an approval can stay even though a later call fails.
+	const sticks = request.kind === 'batch' && found.grants.some((grant) => grant.after > grant.before)
+	if (usable && !['ready', 'unchecked'].includes(usable)) report.status = 'unusable'
+	else if (found.failed && !sticks) report.status = 'would-fail'
+	else if (!signature && !found.grants.length && !recognizes(request.calls)) report.status = 'not-recognized'
 
 	const live = found.grants.filter(
 		(grant) =>
@@ -59,7 +67,12 @@ export async function explain(input, { provider, account, chainId } = {}) {
 			signature ||
 			named.some((item) => item.token === grant.token && item.spender === grant.spender),
 	)
-	const order = (grant) => (grant.after > 0n ? 0 : grant.unread ? 1 : 2)
+	// Most to lose first: active, then no limit, then something to take today.
+	const order = (grant) => {
+		const asset = found.assets.get(grant.token)
+		if (!grant.after) return grant.unread ? 8 : 9
+		return (isUnlimited(grant, asset) ? 0 : 2) + (asset.after > 0n ? 0 : 4)
+	}
 	live.sort((a, b) => order(a) - order(b))
 	const spenders = new Map()
 	await Promise.all(
@@ -85,8 +98,7 @@ export async function explain(input, { provider, account, chainId } = {}) {
 				unlimited: isUnlimited(grant, asset),
 				steps,
 				skipped: grant.after > 0n && index >= MAX_REPLAYS,
-				off:
-					grant.after > 0n && grant.standard !== 'once' ? offRequests(grant, base.account, replay.chainId, signed) : [],
+				off: grant.after > 0n ? offRequests(grant, base.account, replay.chainId, signed) : [],
 				canLimit:
 					index === 0 && ['erc20', 'permit2', 'once'].includes(grant.standard) && limitRequest(request, 0n) !== null,
 			}
@@ -95,7 +107,9 @@ export async function explain(input, { provider, account, chainId } = {}) {
 	return describe(report)
 }
 
-function change({ before, after }) {
+function change({ before, after, beforeExpires, expires }) {
+	if (before === after && after && beforeExpires !== expires)
+		return expires === null || expires > beforeExpires ? 'extended' : 'lowered'
 	if (before === after) return after ? 'same' : 'none'
 	if (!after) return 'removed'
 	if (!before) return 'new'
@@ -122,14 +136,11 @@ async function checkSignature(replay, signature, found) {
 		return call.ok && call.data.length === 66 ? number(call) : null
 	}
 	if (type === 'permit2') {
-		const [first] = found.grants
-		return signature.grants.every((grant) =>
-			found.grants.some((now) => now.token === grant.token && now.stored === grant.nonce),
-		)
-			? 'ready'
-			: first
-				? 'used'
-				: 'ready'
+		const checks = signature.grants.map((grant) => {
+			const now = found.grants.find((item) => item.token === grant.token && item.spender === grant.spender)
+			return order(now?.stored ?? null, grant.nonce)
+		})
+		return ['used', 'later', 'unchecked'].find((state) => checks.includes(state)) ?? 'ready'
 	}
 	if (type === 'permit2-once') {
 		const bits = await ask(encode(SELECTOR.nonceBitmap, account, nonce >> 8n))
@@ -138,11 +149,16 @@ async function checkSignature(replay, signature, found) {
 	if (type === 'eip3009') {
 		if (signature.validAfter >= replay.time) return 'early'
 		const state = await ask(encode(SELECTOR.authorizationState, account, signature.nonceKey))
-		return state ? 'used' : 'ready'
+		return state === null ? 'unchecked' : state ? 'used' : 'ready'
 	}
 	const stored = await ask(encode(SELECTOR.nonces, account))
-	if (stored === null) return 'unsupported'
-	return stored === nonce ? 'ready' : 'used'
+	return order(stored, nonce)
+}
+
+/** Permits are numbered. The contract accepts only the next number. */
+function order(stored, nonce) {
+	if (stored === null) return 'unchecked'
+	return nonce === stored ? 'ready' : nonce < stored ? 'used' : 'later'
 }
 
 const offRequests = (grant, account, chainId, signed) =>

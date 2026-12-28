@@ -7,10 +7,11 @@ const PUBLIC = {
 export const publicNode = (chainId) => PUBLIC[chainId] ?? null
 
 /** A minimal EIP-1193 provider for an HTTP node. */
-export function http(url, { timeout = 20_000, fetch = globalThis.fetch } = {}) {
+export function http(url, { timeout = 20_000, fetch = globalThis.fetch, pause = 600 } = {}) {
 	let id = 0
 	return {
-		async request({ method, params = [] }) {
+		async request(call, last = false) {
+			const { method, params = [] } = call
 			const response = await fetch(url, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
@@ -18,6 +19,11 @@ export function http(url, { timeout = 20_000, fetch = globalThis.fetch } = {}) {
 				signal: AbortSignal.timeout(timeout),
 			})
 			const body = await response.json().catch(() => null)
+			const busy = response.status === 429 || response.status >= 500 || body?.error?.code === -32005
+			if (busy && !last) {
+				await new Promise((resolve) => setTimeout(resolve, pause))
+				return this.request(call, true)
+			}
 			if (!body) throw new Error(`the node answered HTTP ${response.status}`)
 			if (body.error) throw new Error(body.error.message ?? 'the node returned an error')
 			return body.result

@@ -65,8 +65,10 @@ const flag = (value) => {
 export function readSignature(typed, signer) {
 	const { primaryType, message, domain = {} } = typed
 	const type = encodeType(typed.types, primaryType)
-	const witness = WITNESS[primaryType]
-	const known = TYPES[primaryType]?.includes(type) || (witness && type.startsWith(`${primaryType}(${witness}`))
+	const witness = Object.hasOwn(WITNESS, primaryType) ? WITNESS[primaryType] : undefined
+	const known =
+		(Object.hasOwn(TYPES, primaryType) && TYPES[primaryType].includes(type)) ||
+		(witness && type.startsWith(`${primaryType}(${witness}`))
 	if (!known) return null
 	const contract = domain.verifyingContract ? address(domain.verifyingContract, 'The verifying contract') : null
 	if (!contract) return null
@@ -127,6 +129,7 @@ export function readSignature(typed, signer) {
 	if (primaryType.endsWith('WithAuthorization')) {
 		const owner = need(address(message.from, 'The owner'))
 		const to = address(message.to, 'The recipient')
+		if (!/^0x[\da-f]{64}$/i.test(message.nonce)) throw new RequestError('The nonce is not 32 bytes of hex')
 		return {
 			type: 'eip3009',
 			account: owner,
@@ -145,6 +148,13 @@ export function readSignature(typed, signer) {
 	const spender = address(message.spender, 'The spender')
 	const permitted = [message.permitted].flat()
 	if (!permitted.length || permitted.length > 20) throw new RequestError('The signature lists too many tokens')
+	// One signature can list a token more than once, and each entry can be taken.
+	const totals = new Map()
+	for (const item of permitted) {
+		const token = address(item?.token, 'A token')
+		const total = (totals.get(token) ?? 0n) + uint(item.amount, 'The amount')
+		totals.set(token, total > MAX_UINT256 ? MAX_UINT256 : total)
+	}
 	return {
 		type: 'permit2-once',
 		account: owner,
@@ -152,12 +162,13 @@ export function readSignature(typed, signer) {
 		witness: Boolean(witness),
 		nonce: uint(message.nonce, 'The nonce'),
 		deadline: uint(message.deadline, 'The deadline'),
-		grants: permitted.map((item) => ({
+		grants: [...totals].map(([token, amount]) => ({
 			standard: 'once',
-			token: address(item?.token, 'A token'),
+			token,
 			spender,
-			amount: uint(item.amount, 'The amount'),
+			amount,
 			via: PERMIT2,
+			nonce: uint(message.nonce, 'The nonce'),
 		})),
 		calls: [],
 	}
@@ -192,14 +203,23 @@ export function readCalls(calls) {
 			switch (call.data.slice(2, 10)) {
 				case SELECTOR.approve:
 				case SELECTOR.increaseAllowance:
+					found.push({ standard: 'approve', token: call.to, spender: data.address(0), asked: data.number(1) })
+					break
 				case SELECTOR.decreaseAllowance:
-					found.push({ standard: 'approve', token: call.to, spender: data.address(0), number: data.number(1) })
+					found.push({ standard: 'approve', token: call.to, spender: data.address(0), asked: 0n })
 					break
 				case SELECTOR.setApprovalForAll:
-					found.push({ standard: 'collection', token: call.to, spender: data.address(0) })
+					found.push({ standard: 'collection', token: call.to, spender: data.address(0), asked: data.number(1) })
 					break
 				case SELECTOR.permit2Approve:
-					if (call.to === PERMIT2) found.push({ standard: 'permit2', token: data.address(0), spender: data.address(1) })
+					if (call.to === PERMIT2) {
+						found.push({
+							standard: 'permit2',
+							token: data.address(0),
+							spender: data.address(1),
+							expiration: data.number(3),
+						})
+					}
 					break
 				case SELECTOR.lockdown: {
 					if (call.to !== PERMIT2) break
@@ -215,6 +235,21 @@ export function readCalls(calls) {
 		}
 	}
 	return found.filter((grant) => grant.spender !== ZERO)
+}
+
+const PLAIN = new Set([
+	'',
+	SELECTOR.transfer,
+	SELECTOR.transferFrom,
+	SELECTOR.invalidateNonces,
+	SELECTOR.invalidateUnorderedNonces,
+])
+
+/** Whether every call is one whose permissions we know how to look for. */
+export function recognizes(calls) {
+	return calls
+		.flatMap((call) => unwrap(call))
+		.every((call) => PLAIN.has(call.data.slice(2, 10)) || readCalls([call]).length > 0)
 }
 
 /**

@@ -6,7 +6,11 @@ export const YEAR = 365n * DAY
 /** Unused addresses that stand in for wherever the spender would send the tokens, and for an app you never approved. */
 export const COLLECTOR = '0x5afe0000000000000000000000000000b4c0113c'
 export const STRANGER = '0x5afe0000000000000000000000000000057a4637'
-const PROXY_SLOT = '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc'
+// EIP-1967 implementation and beacon. Either one means someone may be able to swap the code.
+const PROXY_SLOTS = [
+	'0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc',
+	'0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50',
+]
 
 /** The node could not answer. This says nothing about the request. */
 export class NodeError extends Error {
@@ -42,7 +46,7 @@ export class Replay {
 		this.block = block.number
 		this.number = BigInt(block.number)
 		// The replay runs in the block after this one.
-		this.time = BigInt(block.timestamp) + 12n
+		this.time = BigInt(block.timestamp) + (this.chainId === 1 ? 12n : 2n)
 	}
 
 	/**
@@ -80,15 +84,20 @@ export class Replay {
 	async identify(address) {
 		if (address === PERMIT2) return 'permit2'
 		const code = await this.rpc('eth_getCode', [address, this.block])
-		if (!code || code === '0x') return 'account'
+		if (typeof code !== 'string') throw new NodeError('eth_getCode: the node returned nothing')
+		if (code === '0x') return 'account'
 		if (code.toLowerCase().startsWith('0xef0100')) return 'delegated'
-		const slot = await this.rpc('eth_getStorageAt', [address, PROXY_SLOT, this.block]).catch(() => '0x0')
-		return BigInt(slot || '0x0') ? 'upgradeable' : 'contract'
+		const slots = await Promise.all(
+			PROXY_SLOTS.map((slot) => this.rpc('eth_getStorageAt', [address, slot, this.block])),
+		)
+		return slots.some((slot) => BigInt(slot || '0x0')) ? 'upgradeable' : 'contract'
 	}
 
 	/** Someone who recently received this token, to stand in for a future payment to an account that holds none. */
 	async findDonor(token, exclude) {
-		const back = this.number > 40n ? this.number - 40n : 0n
+		// About eight minutes on Ethereum. Faster chains need more blocks to find anyone.
+		const window = this.chainId === 1 ? 40n : 500n
+		const back = this.number > window ? this.number - window : 0n
 		const logs = await this.rpc('eth_getLogs', [
 			{ address: token, topics: [TOPIC.transfer], fromBlock: hexed(back), toBlock: this.block },
 		]).catch(() => [])
@@ -111,7 +120,7 @@ function reason(call) {
 	const data = call.returnData ?? '0x'
 	if (data.startsWith('0x08c379a0')) {
 		try {
-			return text(`0x${data.slice(10)}`) || null
+			return text(`0x${data.slice(10)}`, 80) || null
 		} catch {}
 	}
 	if (data.startsWith('0xd81b2f2e')) return 'AllowanceExpired'
@@ -188,35 +197,52 @@ export function offCalls(grant, account, { signed = false } = {}) {
 			? [call(PERMIT2, encode(SELECTOR.invalidateNonces, token, spender, grant.nonce + 1n)), call(PERMIT2, lockdown)]
 			: [call(PERMIT2, lockdown)]
 	}
+	if (standard === 'once') {
+		return grant.via
+			? [call(PERMIT2, encode(SELECTOR.invalidateUnorderedNonces, grant.nonce >> 8n, 1n << (grant.nonce & 255n)))]
+			: []
+	}
 	if (standard === 'collection') return [call(token, encode(SELECTOR.setApprovalForAll, spender, false))]
 	if (standard === 'item') return [call(token, encode(SELECTOR.approve, ZERO, grant.tokenId))]
 	return [call(token, encode(SELECTOR.approve, spender, 0n))]
 }
+
+const MOST = 24
 
 /** Runs the effects once and lists every permission it changed or named, with the limit before and after. */
 export async function survey(replay, account, effects, named) {
 	const [first] = effects.length ? await replay.run([{ calls: effects }]) : [[]]
 	const failed = first.find((call) => !call.ok) ?? null
 	const candidates = new Map()
+	let more = false
 	const add = (grant) => {
-		if (grant.spender === ZERO || candidates.size >= 24) return
+		if (grant.spender === ZERO) return
 		const key = [grant.standard, grant.token, grant.spender, grant.tokenId ?? ''].join()
-		candidates.set(key, { ...grant, ...candidates.get(key) })
+		if (candidates.size >= MOST && !candidates.has(key)) more = true
+		else candidates.set(key, { ...grant, ...candidates.get(key) })
 	}
 	const door = (token) => ({ to: token, data: encode(SELECTOR.allowance, account, PERMIT2) })
 	const contracts = [...new Set(named.filter((grant) => grant.standard === 'approve').map((grant) => grant.token))]
 	const kinds = await detect(replay, contracts)
-	for (const { number: value, ...grant } of named) {
+	for (const grant of named) {
 		if (grant.standard !== 'approve') add(grant)
-		else if (kinds.get(grant.token) === 'erc721') add({ ...grant, standard: 'item', tokenId: value })
+		else if (kinds.get(grant.token) === 'erc721') add({ ...grant, standard: 'item', tokenId: grant.asked, asked: 1n })
 		else add({ ...grant, standard: 'erc20' })
 	}
 	const moved = new Set()
+	const items = new Map()
+	const move = (token, id, log, from) => {
+		const change = Number(topic(log, from + 1) === account) - Number(topic(log, from) === account)
+		if (change) items.set(`${token}${id}`, { token, id, change: change + (items.get(`${token}${id}`)?.change ?? 0) })
+	}
 	for (const log of first.flatMap((call) => call.logs)) {
 		const token = log.address.toLowerCase()
 		const count = log.topics.length
 		if (log.topics[0] === TOPIC.transfer && count === 3 && [topic(log, 1), topic(log, 2)].includes(account))
 			moved.add(token)
+		if (log.topics[0] === TOPIC.transfer && count === 4) move(token, BigInt(log.topics[3]), log, 1)
+		if (log.topics[0] === TOPIC.transferSingle && count === 4) move(token, number({ ok: true, data: log.data }), log, 2)
+		if (log.topics[0] === TOPIC.transferBatch && count === 4) move(token, null, log, 2)
 		if (count < 3 || topic(log, 1) !== account) continue
 		if (log.topics[0] === TOPIC.approval && count === 3) add({ standard: 'erc20', token, spender: topic(log, 2) })
 		if (log.topics[0] === TOPIC.approval && count === 4) {
@@ -228,7 +254,10 @@ export async function survey(replay, account, effects, named) {
 		}
 	}
 	const grants = [...candidates.values()]
-	const tokens = [...new Set([...grants.map((grant) => grant.token), ...moved])].slice(0, 24)
+	const tokens = [
+		...new Set([...grants.map((grant) => grant.token), ...moved, ...[...items.values()].map((item) => item.token)]),
+	]
+	if (tokens.length > 3 * MOST) throw new NodeError('This request touches too many tokens to check')
 	const limits = grants.map((grant) => readLimit(grant, account))
 	const balances = tokens.map((token) => balanceOf(token, account))
 	const facts = tokens.flatMap((token) => [
@@ -269,6 +298,7 @@ export async function survey(replay, account, effects, named) {
 					supply: number(supply),
 					before: number(held[index]),
 					after: number(left[index]),
+					readable: left[index].ok && left[index].data.length >= 66,
 				},
 			]
 		}),
@@ -277,22 +307,44 @@ export async function survey(replay, account, effects, named) {
 		failed: failed ? { reason: failed.reason } : null,
 		assets,
 		moved,
-		grants: grants.map((grant, index) => {
-			const now = parseLimit(grant, after[index], replay.time)
-			return {
-				...grant,
-				before: grant.standard === 'once' ? 0n : parseLimit(grant, before[index], replay.time).amount,
-				after: grant.standard === 'once' ? grant.amount : now.amount,
-				expires: grant.standard === 'permit2' && now.expires !== MAX_UINT48 ? now.expires : null,
-				/** Permit2 can only move a token the account has approved it for. */
-				closed: (grant.standard === 'permit2' || grant.via === PERMIT2) && number(doors[index]) === 0n,
-				nonce: grant.nonce ?? now.nonce,
-				unread: grant.standard !== 'once' && Boolean(now.unread),
-				stored: parseLimit(grant, before[index], replay.time).nonce,
-			}
-		}),
+		more,
+		items: [...items.values()].filter((item) => item.change),
+		grants: dropGuesses(
+			grants.map((grant, index) => {
+				const now = parseLimit(grant, after[index], replay.time)
+				const was = parseLimit(grant, before[index], replay.time)
+				return {
+					...grant,
+					before: grant.standard === 'once' ? 0n : was.amount,
+					beforeExpires: grant.standard === 'permit2' && was.expires !== MAX_UINT48 ? was.expires : null,
+					after: grant.standard === 'once' ? grant.amount : now.amount,
+					expires: grant.standard === 'permit2' && now.expires !== MAX_UINT48 ? now.expires : null,
+					/** Permit2 can only move a token the account has approved it for. */
+					closed: (grant.standard === 'permit2' || grant.via === PERMIT2) && number(doors[index]) === 0n,
+					nonce: grant.nonce ?? now.nonce,
+					// A token that accepts an approval and then reports zero is not a reason to relax.
+					unread: grant.standard !== 'once' && Boolean(now.unread || (grant.asked && !failed && now.amount === 0n)),
+					stored: was.nonce,
+				}
+			}),
+		),
 	}
 }
+
+/**
+ * An NFT that does not say it is one is first read as a token. Drop that guess only when the contract shows a live
+ * permission for the same spender as an item, so an event alone can never hide a permission.
+ */
+const dropGuesses = (grants) =>
+	grants.filter(
+		(grant) =>
+			grant.standard !== 'erc20' ||
+			grant.after > 0n ||
+			!grants.some(
+				(item) =>
+					item.standard === 'item' && item.after > 0n && item.token === grant.token && item.spender === grant.spender,
+			),
+	)
 
 function safeSymbol(call) {
 	try {
@@ -331,13 +383,14 @@ export async function drain(replay, account, effects, grant, asset, { signed = f
 		if (!donor) return []
 	}
 	const payment = donor ? donorAmount(donor.amount, asset.decimals) : first
-	const left = donor ? grant.after : grant.after >= asset.supply ? grant.after : grant.after - first
-	const second = left > 0n && left < payment ? left : payment
+	// Most tokens never lower a very large limit, and some lower every limit. Try the whole payment, then what must be left.
+	const rest = donor ? grant.after : grant.after - first
+	const tries = rest > 0n && rest < payment ? [payment, rest] : [payment]
 	const later = once ? null : laterTime(replay.time, grant.expires)
 	const read = balanceOf(grant.token, account)
 	const pay = { from: donor?.address ?? COLLECTOR, to: grant.token, data: encode(SELECTOR.transfer, account, payment) }
 	const blocks = [{ calls: [...effects, read, ...(donor ? [] : [pull(grant, account, first)]), read] }]
-	if (later) blocks.push({ at: later, calls: [pay, read, pull(grant, account, second), read] })
+	if (later) blocks.push({ at: later, calls: [pay, read, ...tries.map((value) => pull(grant, account, value)), read] })
 	const off = once ? [] : offCalls(grant, account, { signed })
 	const try1 = donor ? [pay] : []
 	const attempt = donor ? (payment < grant.after ? payment : grant.after) : first
@@ -362,7 +415,7 @@ export async function drain(replay, account, effects, grant, asset, { signed = f
 	const steps = []
 	if (!donor) steps.push(measure('now', spend[0].slice(-3), replay.time))
 	if (woken) steps.push(measure('woken', woken[0].slice(-3), replay.time))
-	if (later && !grant.closed && spend[1][0].ok) steps.push({ ...measure('later', spend[1].slice(-3), later), payment })
+	if (later && !grant.closed && spend[1][0].ok) steps.push({ ...measure('later', spend[1].slice(1), later), payment })
 	if (end) steps.push(measure('ended', end[1].slice(-3), grant.expires + 1n))
 	if (late) steps.push(measure('late', late[0].slice(-3), replay.time))
 	if (stop) {
@@ -386,15 +439,19 @@ function laterTime(time, expires) {
 	return last > time + 60n ? last : null
 }
 
-function measure(id, [before, attempt, after], at) {
+function measure(id, calls, at) {
+	const [before, after] = [calls[0], calls.at(-1)]
+	const attempts = calls.slice(1, -1)
 	const taken = number(before) - number(after)
+	const accepted = attempts.some((call) => call.ok)
 	return {
 		id,
 		at,
-		ok: attempt.ok && taken > 0n,
+		ok: accepted && taken > 0n,
+		accepted,
 		had: number(before),
 		taken: taken > 0n ? taken : 0n,
-		reason: attempt.reason,
+		reason: attempts[0].reason,
 	}
 }
 

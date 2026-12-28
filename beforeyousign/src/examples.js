@@ -60,6 +60,9 @@ export function examples(now = Math.floor(Date.now() / 1000)) {
 				encode(SELECTOR.setApprovalForAll, PERSON, true),
 			),
 		},
-		off: { title: 'Switching one off', request: send(HOLDER, USDC, encode(SELECTOR.approve, APP, 0n)) },
+		gateway: {
+			title: 'Approving Permit2',
+			request: send(HOLDER, USDC, encode(SELECTOR.approve, PERMIT2, MAX_UINT256)),
+		},
 	}
 }

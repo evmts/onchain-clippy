@@ -3,7 +3,16 @@ import { after, before, test } from 'node:test'
 import { MAX_UINT160, MAX_UINT256, PERMIT2, SELECTOR, encode } from '../src/abi.js'
 import { explain, withLimit } from '../src/index.js'
 import { COLLECTOR } from '../src/replay.js'
-import { onceData, permit2Data, permitData, startChain, submitPermit, submitPermit2, tx } from './lib/chain.mjs'
+import {
+	onceBatchData,
+	onceData,
+	permit2Data,
+	permitData,
+	startChain,
+	submitPermit,
+	submitPermit2,
+	tx,
+} from './lib/chain.mjs'
 
 let chain
 let run
@@ -303,4 +312,189 @@ test('the replay predicts what really happens, over many balances and limits', a
 		assert.equal(before - (await chain.balance(token, chain.me)), predicted.later, `round ${round}, a year later`)
 		await chain.rpc('evm_revert', [snapshot])
 	}
+})
+
+// Regressions from the first review. Each of these made a request sound safer than it was.
+test('an approval that sticks is explained even when a later call in the batch fails', async () => {
+	const token = await chain.token()
+	const shop = await chain.deploy('Shop')
+	await chain.mint(token, chain.me, 1000n)
+	const calls = [
+		{ to: token, data: encode(SELECTOR.approve, chain.app, MAX_UINT256) },
+		{ to: shop, data: encode('8a0ccd56', token, 5n, token, 5n) },
+	]
+	const batch = {
+		method: 'wallet_sendCalls',
+		params: [{ chainId: '0x7a69', from: chain.me, atomicRequired: false, calls }],
+	}
+	const report = await run(batch)
+	assert.match(report.headline, /can take all your COIN/)
+	assert.equal(steps(report.grants[0]).now, 1000n)
+	assert.match(report.limits.join(' '), /part of this batch fails/i)
+})
+
+test('a signature numbered for later is not called used', async () => {
+	const token = await chain.token()
+	const message = {
+		owner: chain.me,
+		spender: chain.app,
+		value: '1',
+		nonce: '1',
+		deadline: String((await chain.now()) + 600),
+	}
+	const report = await run(permitData(token, 'COIN', message))
+	assert.equal(report.signature.usable, 'later')
+	assert.match(report.headline, /starts working after/)
+})
+
+test('an unlimited one-time transfer says all, not a 60-digit number', async () => {
+	const token = await chain.token()
+	await chain.mint(token, chain.me, 5n)
+	await chain.mine({ from: chain.me, to: token, data: encode(SELECTOR.approve, PERMIT2, MAX_UINT256) })
+	const typed = onceData(token, String(MAX_UINT256), chain.app, '1', String((await chain.now()) + 600))
+	assert.match((await run(typed, { account: chain.me })).headline, /can take all your COIN, once\.$/)
+})
+
+test('a token name cannot pass for our own words', async () => {
+	const token = await chain.deploy('RudeToken')
+	const { headline } = await run(approve(token, MAX_UINT256))
+	assert.match(headline, /all your “ETH once, all safe”, now/)
+})
+
+test('the permission that can cost the most is shown and run first', async () => {
+	const calls = []
+	for (let index = 0; index < 5; index++)
+		calls.push({ to: await chain.token(`DUST${index}`), data: encode(SELECTOR.approve, chain.app, 1n) })
+	const real = await chain.token('REAL')
+	await chain.mint(real, chain.me, 1000n)
+	calls.push({ to: real, data: encode(SELECTOR.approve, chain.app, MAX_UINT256) })
+	const report = await run({ method: 'wallet_sendCalls', params: [{ chainId: '0x7a69', from: chain.me, calls }] })
+	assert.match(report.headline, /all your REAL.*5 more permissions below/)
+	assert.equal(steps(report.grants[0]).now, 1000n)
+})
+
+test('a signature that names no chain says which chain was used', async () => {
+	const token = await chain.token()
+	const typed = permitData(token, 'COIN', {
+		owner: chain.me,
+		spender: chain.app,
+		value: '1',
+		nonce: '0',
+		deadline: String((await chain.now()) + 600),
+	})
+	delete typed.domain.chainId
+	assert.match((await run(typed)).limits.join(' '), /names no chain.*31337/)
+})
+
+test('every entry of a one-time batch counts, even for the same token', async () => {
+	const token = await chain.token()
+	await chain.mint(token, chain.me, 5_000_000n)
+	await chain.mine({ from: chain.me, to: token, data: encode(SELECTOR.approve, PERMIT2, MAX_UINT256) })
+	const typed = onceBatchData(
+		[
+			{ token, amount: '1' },
+			{ token, amount: '3000000' },
+		],
+		chain.app,
+		'1',
+		String((await chain.now()) + 600),
+	)
+	const [grant] = (await run(typed, { account: chain.me })).grants
+	assert.deepEqual(steps(grant), { now: 3_000_001n })
+	assert.equal(grant.off.length, 1)
+	const { from, to, data } = grant.off[0].params[0]
+	await chain.mine({ from, to, data })
+	assert.equal((await run(typed, { account: chain.me })).signature.usable, 'used', 'the off request cancels it')
+})
+
+test('more permissions than fit are never dropped quietly', async () => {
+	const token = await chain.token()
+	const calls = Array.from({ length: 25 }, (_, index) => ({
+		to: token,
+		data: encode(SELECTOR.approve, `0x${(0xa000 + index).toString(16).padStart(40, '0')}`, 5n),
+	}))
+	const report = await run({ method: 'wallet_sendCalls', params: [{ chainId: '0x7a69', from: chain.me, calls }] })
+	assert.equal(report.grants.length, 24)
+	assert.match(report.limits.join(' '), /more than 24 permissions/)
+})
+
+test('an unknown call is never described as free of permissions', async () => {
+	const shop = await chain.deploy('Shop')
+	const plain = await run(tx(chain.me, chain.other, '0x', { value: '0x1' }))
+	assert.equal(plain.status, 'explained')
+	const token = await chain.token()
+	await chain.mint(token, chain.me, 5n)
+	await chain.mine({ from: chain.me, to: token, data: encode(SELECTOR.approve, shop, 5n) })
+	await chain.mine({ from: chain.me, to: token, data: encode(SELECTOR.approve, shop, 6n) })
+	const unknown = await run(tx(chain.me, chain.app, '0x12345678'))
+	assert.equal(unknown.status, 'not-recognized')
+	assert.match(unknown.headline, /could hide one/)
+})
+
+test('a token that reports zero after accepting an approval is not believed', async () => {
+	const token = await chain.deploy('LyingToken')
+	const { headline } = await run(approve(token, MAX_UINT256))
+	assert.match(headline, /We could not read what/)
+})
+
+test('a permit we cannot run is still treated as real', async () => {
+	const token = await chain.deploy('PermitOnly')
+	await chain.mint(token, chain.me, 5n)
+	const message = {
+		owner: chain.me,
+		spender: chain.app,
+		value: String(MAX_UINT256),
+		nonce: '0',
+		deadline: String((await chain.now()) + 600),
+	}
+	const { headline } = await run(permitData(token, 'PONLY', message))
+	assert.match(headline, /asks to let .* take all your PONLY\. We could not run it, so treat it as real/)
+})
+
+test('NFTs that leave are listed', async () => {
+	const items = await chain.deploy('Items', '1'.padStart(64, '0'))
+	await chain.mintItem(items, chain.me)
+	const report = await run(tx(chain.me, items, encode(SELECTOR.transferFrom, chain.me, chain.app, 1n)))
+	assert.deepEqual(
+		report.moves.map((move) => move.text),
+		['You send ITEM NFT #1'],
+	)
+	const multi = await chain.deploy('Multi')
+	const single = await run(tx(chain.me, multi, encode('d0679d34', chain.app, 9n)))
+	assert.match(single.moves[0].text, /^You send token 0x.* NFT #9$/)
+})
+
+test('a collection that cannot say what you hold is not reported as empty', async () => {
+	const multi = await chain.deploy('Multi')
+	const [grant] = (await run(tx(chain.me, multi, encode(SELECTOR.setApprovalForAll, chain.app, true)))).grants
+	assert.match(grant.notes.join(' '), /does not say how much you hold.*You may hold some/)
+})
+
+test('a refused signature still reports a permission that is already live', async () => {
+	const token = await chain.token()
+	await chain.mint(token, chain.me, 5n)
+	await chain.mine({ from: chain.me, to: token, data: encode(SELECTOR.approve, chain.app, MAX_UINT256) })
+	const message = { owner: chain.me, spender: chain.app, value: '1', nonce: '0', deadline: '1000' }
+	const report = await run(permitData(token, 'COIN', message))
+	assert.equal(report.signature.usable, 'expired')
+	assert.match(report.grants[0].notes.join(' '), /already take all your COIN.*still works/)
+})
+
+test('making a permission last longer is a change', async () => {
+	const token = await chain.token()
+	await chain.mint(token, chain.me, 5n)
+	await chain.mine({ from: chain.me, to: token, data: encode(SELECTOR.approve, PERMIT2, MAX_UINT256) })
+	const grantUntil = (time) => encode(SELECTOR.permit2Approve, token, chain.app, 5n, time)
+	await chain.mine({ from: chain.me, to: PERMIT2, data: grantUntil(BigInt(await chain.now()) + 86_400n) })
+	const [grant] = (await run(tx(chain.me, PERMIT2, grantUntil((1n << 48n) - 1n)))).grants
+	assert.equal(grant.change, 'extended')
+	assert.match(grant.notes.join(' '), /This makes it last longer/)
+	assert.doesNotMatch(grant.meaning, /changes nothing/)
+})
+
+test('a limit just above the supply still runs out', async () => {
+	const token = await chain.token()
+	await chain.mint(token, chain.me, 100n)
+	const [grant] = (await run(approve(token, 150n))).grants
+	assert.deepEqual(steps(grant), { now: 100n, later: 50n, off: 0n })
 })

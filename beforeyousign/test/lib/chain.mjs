@@ -90,6 +90,16 @@ export const onceData = (token, amount, spender, nonce, deadline) => ({
 	domain: { name: 'Permit2', chainId: 31337, verifyingContract: PERMIT2 },
 	message: { permitted: { token, amount }, spender, nonce, deadline },
 })
+export const onceBatchData = (permitted, spender, nonce, deadline) => {
+	const single = onceData('', '', spender, nonce, deadline)
+	const { PermitTransferFrom: _, ...types } = single.types
+	return {
+		...single,
+		types: { ...types, PermitBatchTransferFrom: fields('TokenPermissions[] permitted,address spender,uint256 nonce,uint256 deadline') },
+		primaryType: 'PermitBatchTransferFrom',
+		message: { permitted, spender, nonce, deadline },
+	}
+}
 const split = (signature) => [`0x${signature.slice(2, 66)}`, `0x${signature.slice(66, 130)}`, BigInt(`0x${signature.slice(130)}`)]
 export const submitPermit = ({ owner, spender, value, deadline }, signature) => {
 	const [r, s, v] = split(signature)

@@ -98,9 +98,10 @@ export function readRequest(input, options = {}) {
 	if (typeof method === 'string') {
 		if (!Array.isArray(params)) throw new RequestError('The request needs a "params" list')
 		if (/^eth_signTypedData(_v[34])?$/.test(method)) {
-			const [first, second] =
-				typeof params[0] === 'string' && ADDRESS.test(params[0].trim()) ? params : [null, params[0]]
-			return finishTyped(base, readTyped(second), named(first))
+			// eth_signTypedData_v4 sends [account, data]. The oldest form sends [data, account].
+			const reversed = !(typeof params[0] === 'string' && ADDRESS.test(params[0].trim()))
+			const [account, data] = reversed ? [params[1], params[0]] : params
+			return finishTyped(base, readTyped(data), named(account))
 		}
 		if (method === 'eth_sendTransaction' || method === 'eth_signTransaction') {
 			return finishTransaction(base, params[0], named(params[0]?.from))

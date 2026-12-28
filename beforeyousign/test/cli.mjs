@@ -59,6 +59,10 @@ test('exit codes separate bad input, a dead node and a request we cannot explain
 	const blind = await run(['--rpc', chain.url], JSON.stringify({ method: 'eth_sign', params: [chain.me, '0x00'] }))
 	assert.equal(blind.code, 3)
 	assert.match(blind.stdout, /a code nobody can read/)
+	assert.equal((await run(['x.json', '--limit'])).code, 2)
+	const { params } = JSON.parse(request)
+	const refused = { ...params[0], data: encode(SELECTOR.transfer, chain.app, MAX_UINT256) }
+	assert.equal((await run(['--rpc', chain.url], JSON.stringify(refused))).code, 4)
 })
 
 test('a node on another chain is refused', async () => {

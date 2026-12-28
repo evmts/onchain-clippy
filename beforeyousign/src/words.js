@@ -4,7 +4,7 @@ export const short = (address) => `${address.slice(0, 6)}…${address.slice(-4)}
 
 /** Rounds down, so a number on screen is never more than the real one. */
 export function amount(value, decimals, places = 6) {
-	if (decimals === null) return `${group(value)} units`
+	if (decimals === null || decimals > 30) return `${group(value)} units`
 	const base = 10n ** BigInt(decimals)
 	const whole = value / base
 	const keep = whole >= 1000n ? 2 : places
@@ -30,7 +30,14 @@ export function date(seconds) {
 	return `${new Date(time).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })} UTC`
 }
 
-const token = ({ asset }) => asset.symbol ?? `token ${short(asset.address)}`
+/** The token picks its own name. Quote any name that could pass for part of our sentence or for another token. */
+const label = (asset) =>
+	asset.symbol === null
+		? `token ${short(asset.address)}`
+		: /^[\w.$₮+-]{1,16}$/.test(asset.symbol)
+			? asset.symbol
+			: `“${asset.symbol.replace(/[“”"]/g, '')}”`
+const token = ({ asset }) => label(asset)
 const coins = (grant, value) => `${amount(value, grant.asset.decimals)} ${token(grant)}`
 const list = (items) =>
 	items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
@@ -43,9 +50,12 @@ const KIND = {
 	permit2: 'is Permit2, a contract many apps share.',
 }
 
+const isAll = ({ asset }, value) => value >= 1n << 159n || (asset.supply > 0n && value >= asset.supply)
+
 function meaning(grant, report) {
 	const name = short(grant.spender)
 	const signed = report.kind === 'signature'
+	const most = grant.unlimited ? `all your ${token(grant)}` : `up to ${coins(grant, grant.after)}`
 	// Permit2 reads an end time of zero as "this block": useless later, but enough to withdraw in the same transaction.
 	const until =
 		grant.expiration === 0n
@@ -53,22 +63,26 @@ function meaning(grant, report) {
 			: grant.expires !== null
 				? ` until ${date(grant.expires)}`
 				: ''
-	if (report.status === 'unusable' || report.status === 'would-fail')
-		return `It asks to let ${name} take your ${token(grant)}.`
+	if (report.status === 'unusable' || report.status === 'would-fail') {
+		const asked = grant.amount ?? grant.asked
+		if (asked === 0n) return `It asks to switch off ${name}’s permission to take your ${token(grant)}.`
+		if (grant.standard === 'item') return `It asks to let ${name} take your ${token(grant)} NFT #${grant.tokenId}.`
+		if (grant.standard === 'collection') return `It asks to let ${name} take every ${token(grant)} NFT you own.`
+		return `It asks to let ${name} take ${asked === undefined || isAll(grant, asked) ? `all your ${token(grant)}` : `up to ${coins(grant, asked)}`}.`
+	}
 	if (grant.unread) return `We could not read what ${name} would be allowed to take from ${token(grant)}.`
 	if (grant.change === 'removed') return `This switches off ${name}’s permission to take your ${token(grant)}.`
 	if (grant.change === 'none') return `${name} gets no permission to take your ${token(grant)}.`
-	if (grant.gateway) return `One more signature will be enough for any app to take your ${token(grant)}.`
+	if (grant.gateway) return `One more signature will be enough for any app to take ${most}.`
 	if (grant.standard === 'collection')
 		return `${name} can take every ${token(grant)} NFT you own, now and any you get later.`
 	if (grant.standard === 'item') return `${name} can take your ${token(grant)} NFT #${grant.tokenId}.`
 	if (grant.standard === 'once') {
 		return grant.via
-			? `${name} can take up to ${coins(grant, grant.after)}, once.`
+			? `${name} can take ${most}, once${grant.closed ? ', as soon as you approve Permit2 for it' : ''}.`
 			: `This sends ${coins(grant, grant.after)} to ${name}.`
 	}
 	if (grant.closed) {
-		const most = grant.unlimited ? `all your ${token(grant)}` : `up to ${coins(grant, grant.after)}`
 		return `${name} can take ${most}${until} as soon as you approve Permit2 for it.`
 	}
 	if (grant.unlimited && grant.expiration === 0n) return `${name} can take all your ${token(grant)}${until}.`
@@ -83,7 +97,11 @@ function stepText(step, grant, report) {
 		grant.standard === 'item' || grant.standard === 'collection'
 			? `${token(grant)} #${step.tokenId}`
 			: coins(grant, step.taken)
-	const refused = step.reason ? `Refused. The contract said “${step.reason}”.` : 'Refused.'
+	const refused = step.accepted
+		? 'The contract accepted it, but your balance did not change.'
+		: step.reason
+			? `Refused. The contract said “${step.reason}”.`
+			: 'Refused.'
 	if (grant.gateway) {
 		if (step.id === 'now')
 			return [
@@ -136,13 +154,29 @@ function grantNotes(grant, report) {
 	if (grant.after > 0n) notes.push(`${short(grant.spender)} ${KIND[grant.spenderKind]}`)
 	if (active && grant.change === 'raised' && !grant.gateway)
 		notes.push(
-			`It could already take ${grant.before >= grant.asset.supply && grant.asset.supply ? 'all of it' : coins(grant, grant.before)}. This raises the limit.`,
+			`It could already take ${isAll(grant, grant.before) ? 'all of it' : coins(grant, grant.before)}. This raises the limit.`,
 		)
+	if (!active && grant.before > 0n && report.status !== 'explained') {
+		const held = isAll(grant, grant.before) ? `all your ${token(grant)}` : coins(grant, grant.before)
+		notes.push(
+			`It can already take ${['item', 'collection'].includes(grant.standard) ? `your ${token(grant)} NFTs` : held}. That earlier permission still works.`,
+		)
+	}
+	if (active && grant.change === 'extended')
+		notes.push(`It already had this limit until ${date(grant.beforeExpires)}. This makes it last longer.`)
 	if (active && grant.change === 'same') notes.push('It already has this permission.')
 	if (active && !grant.steps.length) {
-		if (grant.skipped) notes.push('We ran the first four permissions only. This one was read, not run.')
+		if (grant.standard === 'once' && !grant.asset.after)
+			notes.push(
+				`You hold no ${token(grant)} now, so it would fail today. The signature keeps working until its deadline.`,
+			)
+		else if (grant.skipped) notes.push('We ran the first four permissions only. This one was read, not run.')
+		else if (!grant.asset.readable)
+			notes.push('This token does not say how much you hold, so we could not run a withdrawal. You may hold some.')
 		else if (grant.asset.after === 0n)
-			notes.push(`You hold no ${token(grant)} now, so there was nothing to take in the replay.`)
+			notes.push(
+				`You hold no ${token(grant)} now, so we could not run a withdrawal. The permission still covers any that arrives later.`,
+			)
 		else notes.push('This collection does not list which NFTs you hold, so we could not run a withdrawal.')
 	}
 	const gone = grant.steps.find((step) => step.id === 'now')
@@ -167,18 +201,17 @@ function offText(grant, report) {
 	}
 	if (type === 'permit2')
 		return 'Send both. The first cancels the signature if nobody has used it yet. The second clears the limit if they have.'
-	if (type === 'permit2-once')
-		return `The signature can be used ${wait}. To cancel it, use Permit2’s “invalidateUnorderedNonces”.`
+	if (type === 'permit2-once') return `The signature can be used ${wait}. Send this first to cancel it.`
 	if (type === 'eip3009')
-		return `The signature can be used ${wait}. To cancel it, sign the token’s “cancelAuthorization” message.`
+		return `The signature can be used ${wait}. Cancelling needs another signature, “cancelAuthorization”, which we cannot build here. Moving the tokens to another account also stops it.`
 	return 'Send this any time to end the permission.'
 }
 
 const UNUSABLE = {
 	expired: 'This signature’s deadline has passed. The contract would refuse it now.',
-	used: 'The contract would refuse this signature now. Its number is already used or out of order.',
+	used: 'The contract would refuse this signature. Its number has been used or cancelled.',
+	later: 'This signature cannot be used yet. It starts working after another one from you is used.',
 	early: 'This signature is not valid yet. It starts working later.',
-	unsupported: 'This token does not accept permit signatures. The contract would refuse it now.',
 }
 
 export function describe(report) {
@@ -201,9 +234,16 @@ export function describe(report) {
 		return {
 			...asset,
 			gain,
-			text: `${gain ? 'You receive' : 'You send'} ${amount(change, asset.decimals)} ${asset.symbol ?? short(asset.address)}`,
+			text: `${gain ? 'You receive' : 'You send'} ${amount(change, asset.decimals)} ${label(asset)}`,
 		}
 	})
+	for (const { asset, id, change } of report.items ?? []) {
+		moves.push({
+			...asset,
+			gain: change > 0,
+			text: `${change > 0 ? 'You receive' : 'You send'} ${label(asset)} NFT${id === null ? 's' : ` #${id}`}`,
+		})
+	}
 	if (report.value)
 		moves.unshift({
 			symbol: 'native',
@@ -216,15 +256,20 @@ export function describe(report) {
 			kind === 'message'
 				? report.subject === 'eth_sign'
 					? 'This asks you to sign a code nobody can read. It could be anything, including a transfer.'
-					: 'This is a text message. We only explain token permissions, so read it yourself.'
+					: 'This signs a message we do not read. Some sites accept a signed message as an order or a login.'
 				: `We can’t explain this signature. It is a “${report.subject.replace(/[^\w ]/g, '')}”, which may still move your tokens.`
 		limits.push('We ran nothing. No explanation is not a sign that this is fine.')
+	} else if (status === 'not-recognized') {
+		headline = 'We do not recognize this request. We ran it and saw no token permission, but it could hide one.'
+	} else if (status === 'would-fail' && kind === 'signature') {
+		headline = `${grants[0].meaning} We could not run it, so treat it as real.`
 	} else if (status === 'would-fail') {
-		headline = `This would fail right now${report.failure ? `. The contract said “${report.failure}”` : ''}.`
+		headline = `This would fail right now${report.failure.reason ? `. The contract said “${report.failure.reason}”` : ''}.`
 		limits.push('A request can fail today and work later. Do not sign it just to see what happens.')
 	} else if (status === 'unusable') {
 		headline = UNUSABLE[report.signature.usable]
-		if (report.signature.usable !== 'expired') limits.push('That can change. Do not treat it as harmless.')
+		if (['later', 'early'].includes(report.signature.usable))
+			limits.push('Someone can keep it and use it then. Do not treat it as harmless.')
 	} else {
 		const active = grants.filter((grant) => grant.after > 0n)
 		headline = active[0]?.meaning ?? grants[0]?.meaning ?? 'We found no lasting token permission in this request.'
@@ -235,9 +280,15 @@ export function describe(report) {
 			)
 	}
 	if (report.delegates.length) {
-		headline = `This hands control of your whole account to the code at ${list(report.delegates.map(short))}. ${headline}`
+		headline = `This hands control of your whole account to the code at ${list(report.delegates.map(short))}.${grants.length ? ` ${headline}` : ''}`
 		limits.push('We did not run the account delegation. It reaches every asset you hold, not just one token.')
 	}
+	if (status === 'explained' && report.failure)
+		limits.push('Part of this batch fails right now. Your wallet may still send the parts that work.')
+	if (report.more) limits.push('This request holds more than 24 permissions. The rest are not shown.')
+	if (report.assumedChain && report.block) limits.push(`The request names no chain. We used chain ${report.chainId}.`)
+	if (report.signature?.usable === 'unchecked')
+		limits.push('We could not confirm that this token accepts the signature.')
 	if (kind === 'signature' && status === 'explained') {
 		limits.push('Signing is enough. The other side submits it, so you will not see a transaction of your own.')
 	}
