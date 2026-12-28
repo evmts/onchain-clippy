@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { basename } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { repository } from '../packages/light-client/package.json'
 
 const root = new URL('../', import.meta.url)
@@ -36,4 +37,39 @@ test('the extension identifies its limits and links directly to light client set
 	expect(link?.[1]).toContain('rel="noopener noreferrer"')
 	expect(link?.[1]).not.toContain('tabindex="-1"')
 	expect(link?.[2]).toMatch(/getting started/i)
+})
+
+test('the documented Compose service forwards the endpoint to the default command', async () => {
+	const endpoint = 'https://rpc.example.invalid'
+	const compose = (...args: string[]) => {
+		const result = Bun.spawnSync(['docker', 'compose', 'config', ...args], {
+			cwd: fileURLToPath(root),
+			env: { ...process.env, EXECUTION_RPC_URL: endpoint },
+		})
+		expect(result.exitCode).toBe(0)
+		return result.stdout.toString().trim()
+	}
+	expect(compose('--services')).toBe('helios')
+	const service = JSON.parse(compose('--format', 'json')).services.helios
+	expect(service.platform).toBe('linux/amd64')
+	expect(service.environment.EXECUTION_RPC_URL).toBe(endpoint)
+	expect(service.command ?? null).toBeNull()
+	expect(service.entrypoint ?? null).toBeNull()
+	for (const guide of ['README.md', 'packages/light-client/docs/README.md']) {
+		const text = await Bun.file(new URL(guide, root)).text()
+		expect(text).toContain('docker compose config --services\n')
+		expect(text).toContain('docker compose run --build --rm --service-ports helios\n')
+	}
+})
+
+test('the image rejects an unset or empty endpoint before launching Helios', async () => {
+	const image = await Bun.file(new URL('Dockerfile', root)).text()
+	const command =
+		'exec /usr/local/bin/helios ethereum --execution-rpc "${EXECUTION_RPC_URL:?Set EXECUTION_RPC_URL at runtime}"'
+	expect(image.split('\n').filter((line) => line.startsWith('CMD '))).toEqual([`CMD ${command}`])
+	for (const args of [[], ['EXECUTION_RPC_URL=']]) {
+		const result = Bun.spawnSync(['env', '-i', ...args, '/bin/sh', '-c', command])
+		expect(result.exitCode).not.toBe(0)
+		expect(result.stderr.toString()).toContain('Set EXECUTION_RPC_URL at runtime')
+	}
 })

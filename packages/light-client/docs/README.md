@@ -42,11 +42,12 @@ docker compose config --services
 
 You should see `helios`. This check runs without building the image or contacting an RPC provider.
 
-To run Helios, use a host that supports `linux/amd64` and provides the `/var/run/tappd.sock` mount. Set `EXECUTION_RPC_URL` to your Ethereum execution endpoint in your shell, then override the image’s default command for this run.
+To run Helios, use a host that supports `linux/amd64` and provides the `/var/run/tappd.sock` mount.
+Export `EXECUTION_RPC_URL` in your shell. Compose passes it to the image’s default command.
+An unset or empty value stops the shell before it starts Helios. Keep the endpoint out of the repository.
 
 ```bash
-docker compose run --build --rm --service-ports helios \
-  /usr/local/bin/helios ethereum --execution-rpc "${EXECUTION_RPC_URL:?Set EXECUTION_RPC_URL}"
+docker compose run --build --rm --service-ports helios
 ```
 
 ## 🛠️ Features
@@ -145,9 +146,9 @@ MIT License - Because sharing is caring (and legally required)
 
 ## Tested behavior
 
-In `packages/light-client`, `bun run clean` removes generated declarations and leaves the source files intact. The [cleanup test](https://github.com/evmts/onchain-clippy/blob/main/test/light-client-clean.test.ts) runs the package script in a temporary directory. The [setup checks](https://github.com/evmts/onchain-clippy/blob/main/test/getting-started.test.ts) verify the clone instructions and badge. Running the light client in a TEE requires a separate deployment.
+In `packages/light-client`, `bun run clean` removes generated declarations and leaves the source files intact. The [cleanup test](https://github.com/evmts/onchain-clippy/blob/main/test/light-client-clean.test.ts) runs the package script in a temporary directory. The [setup checks](https://github.com/evmts/onchain-clippy/blob/main/test/getting-started.test.ts) verify the clone instructions, badge and the prototype popup’s link to setup. They run Docker Compose to check the service name and runtime configuration, then check that an unset or empty endpoint stops the startup command. Running the light client in a TEE requires a separate deployment.
 
-Run the linked tests from the repository root.
+Run the linked tests from the repository root with Bun and Docker Compose installed. These checks do not start a container or contact an Ethereum node.
 
 ```sh
 bun test test/getting-started.test.ts test/light-client-clean.test.ts

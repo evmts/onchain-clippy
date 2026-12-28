@@ -158,9 +158,9 @@ MIT License - Because sharing is caring (and legally required)
 
 ## Tested behavior
 
-In `packages/light-client`, `bun run clean` removes generated declarations and leaves the source files intact. The [cleanup test](test/light-client-clean.test.ts) runs the package script in a temporary directory. The [setup checks](test/getting-started.test.ts) verify the clone instructions and badge. Running the light client in a TEE requires a separate deployment.
+In `packages/light-client`, `bun run clean` removes generated declarations and leaves the source files intact. The [cleanup test](test/light-client-clean.test.ts) runs the package script in a temporary directory. The [setup checks](test/getting-started.test.ts) verify the clone instructions, badge and the prototype popup’s link to setup. They run Docker Compose to check the service name and runtime configuration, then check that an unset or empty endpoint stops the startup command. Running the light client in a TEE requires a separate deployment.
 
-Run the linked tests from the repository root.
+Run the linked tests from the repository root with Bun and Docker Compose installed. These checks do not start a container or contact an Ethereum node.
 
 ```sh
 bun test test/getting-started.test.ts test/light-client-clean.test.ts
