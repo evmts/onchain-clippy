@@ -25,7 +25,11 @@ export class NodeError extends Error {
 const CALL_GAS = 3_000_000n
 /** The request itself may be a large swap. This is the most one Ethereum transaction can use. */
 const REQUEST_GAS = 16_000_000n
-export const withGas = (calls) => calls.map((call) => ({ ...call, gas: REQUEST_GAS }))
+/** Half a block at most, so that a request that burns its gas still leaves some for the readings after it. */
+export const withGas = (calls, blockGas) => {
+	const gas = blockGas / 2n < REQUEST_GAS ? blockGas / 2n : REQUEST_GAS
+	return calls.map((call) => ({ ...call, gas }))
+}
 
 const hexed = (value) => `0x${BigInt(value).toString(16)}`
 
@@ -55,6 +59,7 @@ export class Replay {
 		}
 		this.block = block.number
 		this.number = BigInt(block.number)
+		this.gasLimit = BigInt(block.gasLimit ?? 30_000_000n)
 		// The replay runs in the block after this one.
 		this.time = BigInt(block.timestamp) + (this.chainId === 1 ? 12n : 2n)
 	}
@@ -251,7 +256,7 @@ export async function survey(replay, account, effects, named) {
 		const key = [grant.standard, grant.token, grant.spender, grant.tokenId ?? ''].join()
 		if (candidates.size >= MOST && !candidates.has(key)) more = true
 		// The last call on a permission decides it.
-		else candidates.set(key, { ...candidates.get(key), ...grant })
+		else candidates.set(key, { ...candidates.get(key), ...grant, by: grant.by })
 	}
 	const door = (token) => ({ to: token, data: encode(SELECTOR.allowance, account, PERMIT2) })
 	const contracts = [...new Set(named.filter((grant) => grant.standard === 'approve').map((grant) => grant.token))]

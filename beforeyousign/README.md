@@ -102,7 +102,7 @@ Anything else gets no explanation and exit code 3. If a request mixes a permissi
 
 - The replay shows what an address *could* do. It does not judge whether you should trust it.
 - The answer is only as honest as the node. A node you do not trust could report a refusal that is not real.
-- On 28 December 2026 we explained 48 real approvals from 12 consecutive Ethereum blocks without an error. That is a sample, not a guarantee.
+- On 28 December 2026 we explained two samples of 48 real approvals from recent Ethereum blocks without an error. That is not a guarantee. A call that needs more than 16 million gas, or half a block if that is less, is reported as failing.
 - State can change after the pinned block. A token contract can also detect simulation or change its rules.
 - Permissions are found from known calls and standard events. A token with its own scheme can hide one.
 - We do not read the order attached to a Permit2 witness signature, or explain marketplace orders, account delegation (EIP-7702) or wallet permission requests (ERC-7715).

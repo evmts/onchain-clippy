@@ -673,6 +673,8 @@ test('the last call on a permission decides it', async () => {
 	const undone = await batch(allow(MAX_UINT256), allow(0n))
 	assert.match(undone.headline, /gets no permission to take your COIN/)
 	assert.equal(undone.grants[0].unread, false)
+	const lower = { to: token, data: encode(SELECTOR.decreaseAllowance, chain.app, 5n) }
+	assert.match((await batch(lower, allow(0n))).grants[0].meaning, /asks to switch off/)
 	const redone = await batch(allow(0n), allow(5n), allow(7n))
 	assert.match(redone.headline, /up to 0.000007 COIN/)
 })
@@ -742,4 +744,22 @@ test('a token that wants zero first says how to get past the refusal', async () 
 		report.grants[0].notes.join(' '),
 		/It can already take .* refuse a new limit until the old one is set to zero/,
 	)
+})
+
+test('a chain with small blocks still runs', async () => {
+	const token = await chain.token()
+	await chain.mint(token, chain.me, 1000n)
+	const limit = 10_000_000n
+	const provider = {
+		async request(args) {
+			if (args.method === 'eth_simulateV1') {
+				const calls = args.params[0].blockStateCalls.flatMap((block) => block.calls)
+				if (calls.some((call) => BigInt(call.gas) > limit)) throw new Error('block gas limit reached')
+			}
+			const result = await chain.provider.request(args)
+			return args.method === 'eth_getBlockByNumber' ? { ...result, gasLimit: `0x${limit.toString(16)}` } : result
+		},
+	}
+	const [grant] = (await explain(approve(token, MAX_UINT256), { provider })).grants
+	assert.deepEqual(steps(grant), { now: 1000n, later: 1000n, off: 0n })
 })

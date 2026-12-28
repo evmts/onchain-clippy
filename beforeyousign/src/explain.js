@@ -38,7 +38,7 @@ export async function explain(input, { provider, account, chainId } = {}) {
 
 	const replay = new Replay(provider)
 	await replay.pin(request.chainId)
-	const effects = withGas(signature ? signature.calls : request.calls)
+	const effects = withGas(signature ? signature.calls : request.calls, replay.gasLimit)
 	const named = signature ? signature.grants : readCalls(request.calls)
 	const [found, accountKind] = await Promise.all([
 		survey(replay, base.account, effects, named),
