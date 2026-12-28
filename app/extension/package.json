@@ -11,7 +11,7 @@
   "scripts": {
     "all": "pnpm i && bun run build",
     "build": "tsc && vite build && node --experimental-vm-modules ../../bench/frontend.mjs",
-    "dev": "cross-env NODE_ENV=development bun run build"
+    "dev": "tsc && cross-env NODE_ENV=development vite build"
   },
   "keywords": [],
   "author": "",
