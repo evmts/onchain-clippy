@@ -64,11 +64,16 @@ test('the documented Compose service forwards the endpoint to the default comman
 
 test('the image rejects an unset or empty endpoint before launching Helios', async () => {
 	const image = await Bun.file(new URL('Dockerfile', root)).text()
-	const command =
-		'exec /usr/local/bin/helios ethereum --execution-rpc "${EXECUTION_RPC_URL:?Set EXECUTION_RPC_URL at runtime}"'
-	expect(image.split('\n').filter((line) => line.startsWith('CMD '))).toEqual([`CMD ${command}`])
+	const commands = image.split('\n').filter((line) => line.startsWith('CMD '))
+	expect(commands).toHaveLength(1)
+	const command: string[] = JSON.parse(commands[0].slice('CMD '.length))
+	expect(command).toEqual([
+		'/bin/sh',
+		'-c',
+		'exec /usr/local/bin/helios ethereum --execution-rpc "${EXECUTION_RPC_URL:?Set EXECUTION_RPC_URL at runtime}"',
+	])
 	for (const args of [[], ['EXECUTION_RPC_URL=']]) {
-		const result = Bun.spawnSync(['env', '-i', ...args, '/bin/sh', '-c', command])
+		const result = Bun.spawnSync(['env', '-i', ...args, ...command])
 		expect(result.exitCode).not.toBe(0)
 		expect(result.stderr.toString()).toContain('Set EXECUTION_RPC_URL at runtime')
 	}
