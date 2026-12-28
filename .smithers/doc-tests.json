@@ -1,0 +1,10 @@
+{
+  "README.md": [
+    "test/getting-started.test.ts",
+    "test/light-client-clean.test.ts"
+  ],
+  "packages/light-client/docs/README.md": [
+    "test/getting-started.test.ts",
+    "test/light-client-clean.test.ts"
+  ]
+}

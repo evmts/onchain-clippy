@@ -142,3 +142,15 @@ MIT License - Because sharing is caring (and legally required)
 
 ---
 <p align="center">Built with 🦝 chaos energy and ❤️</p>
+
+## Tested behavior
+
+In `packages/light-client`, `bun run clean` removes generated declarations and leaves the source files intact. The [cleanup test](https://github.com/evmts/onchain-clippy/blob/main/test/light-client-clean.test.ts) runs the package script in a temporary directory. The [setup checks](https://github.com/evmts/onchain-clippy/blob/main/test/getting-started.test.ts) verify the clone instructions and badge. Running the light client in a TEE requires a separate deployment.
+
+Run the linked tests from the repository root.
+
+```sh
+bun test test/getting-started.test.ts test/light-client-clean.test.ts
+```
+
+If you change a linked test, update this page in the same change. [How Smithers checks the links](https://github.com/smithersai/action/blob/2c1ef951d3fdb397325333f7c3a26429e5a315af/docs/impact.md)
