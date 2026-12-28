@@ -14,10 +14,17 @@ const check = async (name, body, options = {}) => {
 	page.on('console', (message) => message.type() === 'error' && errors.push(`${name}: ${message.text()}`))
 	const outside = []
 	page.on('request', (request) => /^https?:/.test(request.url()) && outside.push(request.url()))
+	page.setDefaultTimeout(10_000)
 	await page.goto(url)
-	await body(page, outside)
+	try {
+		await body(page, outside)
+		console.log(`ok ${name}`)
+	} catch (error) {
+		console.log(`FAIL ${name}`)
+		if (!process.env.KEEP_GOING) throw error
+		process.exitCode = 1
+	}
 	await page.close()
-	console.log(`ok ${name}`)
 }
 const headline = (page) => page.locator('#headline')
 const paste = async (page, request, node = chain.url) => {
@@ -64,6 +71,39 @@ try {
 		assert.equal(await page.locator('#limit').inputValue(), '25')
 		await page.getByRole('button', { name: 'Undo' }).click()
 		await page.getByText('now and whenever more arrives').first().waitFor()
+	})
+	await check('editing the request removes the old answer', async (page) => {
+		await headline(page).waitFor()
+		await page.locator('#request').press('End')
+		await page.keyboard.type(' ')
+		assert.equal(await headline(page).count(), 0)
+		await page.getByText('You changed the request').waitFor()
+	})
+	await check('says which chain it assumed', async (page) => {
+		const { chainId, ...open } = request.params[0]
+		assert.ok(chainId)
+		await paste(page, open)
+		await page.getByText('names no chain. We used chain 31337').waitFor()
+	})
+	await check('keeps keyboard focus, and shows the text when copying is blocked', async (page) => {
+		await page.addInitScript(() => {
+			Object.defineProperty(navigator, 'clipboard', { value: undefined })
+		})
+		await page.reload()
+		await paste(page, request)
+		await page.locator('#limit').fill('0,5')
+		await page.locator('#limit').press('Enter')
+		assert.match(await page.locator('#limit-problem').textContent(), /Enter an amount/)
+		await page.locator('#limit').fill('25')
+		await page.locator('#limit').press('Enter')
+		await page.getByText('up to 25').first().waitFor()
+		assert.equal(await page.evaluate(() => document.activeElement.id), 'headline')
+		await page.getByRole('button', { name: 'Copy off request' }).click()
+		const selected = await page.evaluate(() => {
+			const { value, selectionStart, selectionEnd } = document.activeElement
+			return value.slice(selectionStart, selectionEnd)
+		})
+		assert.equal(JSON.parse(selected).method, 'eth_sendTransaction')
 	})
 	await check('says what is missing and puts the cursor there', async (page) => {
 		const { from, ...rest } = request.params[0]

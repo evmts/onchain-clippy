@@ -1,5 +1,6 @@
-// Runs the request, then runs what it allows. Everything happens in eth_simulateV1 on one pinned block: nothing is sent.
 import { MAX_UINT48, MAX_UINT256, PERMIT2, SELECTOR, TOPIC, ZERO, encode, reader, text } from './abi.js'
+// Runs the request, then runs what it allows. Everything happens in eth_simulateV1 on one pinned block: nothing is sent.
+import { RequestError } from './request.js'
 
 export const DAY = 86_400n
 export const YEAR = 365n * DAY
@@ -257,7 +258,8 @@ export async function survey(replay, account, effects, named) {
 	const tokens = [
 		...new Set([...grants.map((grant) => grant.token), ...moved, ...[...items.values()].map((item) => item.token)]),
 	]
-	if (tokens.length > 3 * MOST) throw new NodeError('This request touches too many tokens to check')
+	if (tokens.length > 3 * MOST)
+		throw new RequestError(`This request touches ${tokens.length} tokens. We can check ${3 * MOST}`)
 	const limits = grants.map((grant) => readLimit(grant, account))
 	const balances = tokens.map((token) => balanceOf(token, account))
 	const facts = tokens.flatMap((token) => [

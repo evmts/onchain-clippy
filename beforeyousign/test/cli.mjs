@@ -65,6 +65,16 @@ test('exit codes separate bad input, a dead node and a request we cannot explain
 	assert.equal((await run(['--rpc', chain.url], JSON.stringify(refused))).code, 4)
 })
 
+test('a request that names no chain says which chain was used', async () => {
+	const { chainId, ...open } = JSON.parse(request).params[0]
+	assert.ok(chainId)
+	const { code, stdout } = await run(['--rpc', chain.url], JSON.stringify(open))
+	assert.equal(code, 0)
+	assert.match(stdout, /names no chain. We used chain 31337/)
+	const other = await run(['--rpc', chain.url, '--chain', '1'], JSON.stringify(open))
+	assert.match(other.stderr, /for chain 1, but the node is on chain 31337/)
+})
+
 test('a node on another chain is refused', async () => {
 	const wrong = request.replace('0x7a69', '0x1')
 	const { code, stderr } = await run(['--rpc', chain.url], wrong)

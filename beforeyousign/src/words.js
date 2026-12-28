@@ -14,11 +14,12 @@ export function amount(value, decimals, places = 6) {
 }
 const group = (value) => value.toString().replace(/\B(?=(\d{3})+$)/g, ',')
 
-/** Reads "12.5" as base units. Returns null when it is not a number the token can hold. */
+/** Reads "12.5" or "1,000" as base units. Returns null for anything else: "0,5" is a half to many people, not five. */
 export function parseAmount(value, decimals) {
-	const match = /^(\d+)(?:\.(\d*))?$/.exec(String(value).replaceAll(',', '').trim())
+	const match = /^(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d*))?$/.exec(String(value).trim())
 	if (!match) return null
-	const [, whole, fraction = ''] = match
+	const whole = match[1].replaceAll(',', '')
+	const fraction = match[2] ?? ''
 	const places = decimals ?? 0
 	if (fraction.length > places) return null
 	return BigInt(whole + fraction.padEnd(places, '0'))

@@ -12,8 +12,9 @@ People see a permission as a harmless step because the preview shows no money mo
 | Old approvals are drained when the approved contract is exploited later. LI.FI lost $11.6M from 156 wallets with unlimited approvals. | [Cointelegraph on LI.FI’s report](https://cointelegraph.com/news/lifi-releases-incident-report-following-hack), July 2024 |
 | 60% of ERC-20 approvals were unlimited, and 3 of 31 interfaces explained what an approval is. | [Wang et al.](https://arxiv.org/abs/2207.01790), data to July 2021 |
 | In a study of 364 people, suggesting a spending cap raised the number who set one. People “focus on transaction outcomes while overlooking approval details.” | [Guan et al., USENIX Security 2026](https://www.usenix.org/conference/usenixsecurity26/presentation/guan) |
+| In a study of 128 people, a prototype that decoded what a signature means led to “higher accuracy in identifying risky signatures” than the usual wallet screen. | [Qin and Duan](https://arxiv.org/abs/2601.16751), 2026, abstract only |
 
-The last finding decided the design. People look at outcomes, so we show the permission **as an outcome**. A smaller cap changes behavior more than a warning, so the smaller request is on the page and can be run.
+The spending cap finding decided the design. People look at outcomes, so we show the permission **as an outcome**. A smaller cap changes behavior more than a warning, so the smaller request is on the page and can be run.
 
 ## What exists
 

@@ -498,3 +498,22 @@ test('a limit just above the supply still runs out', async () => {
 	const [grant] = (await run(approve(token, 150n))).grants
 	assert.deepEqual(steps(grant), { now: 100n, later: 50n, off: 0n })
 })
+
+test('a request with too many tokens is the request’s problem, not the node’s', async () => {
+	const token = await chain.token()
+	const calls = Array.from({ length: 73 }, () => ({ to: token, data: encode(SELECTOR.transfer, chain.app, 0n) }))
+	const batch = { method: 'wallet_sendCalls', params: [{ from: chain.me, chainId: '0x7a69', calls }] }
+	const provider = {
+		async request(args) {
+			const result = await chain.provider.request(args)
+			if (args.method === 'eth_simulateV1')
+				for (const call of result.flatMap((block) => block.calls))
+					call.logs?.forEach((log, index, all) => {
+						const at = result[0].calls.indexOf(call) + 1
+						if (all.length) log.address = `0x${at.toString(16).padStart(40, '0')}`
+					})
+			return result
+		},
+	}
+	await assert.rejects(explain(batch, { provider }), { name: 'RequestError', message: /touches 73 tokens/ })
+})

@@ -92,7 +92,7 @@ async function main() {
 	if (!values.rpc && !process.env.ETH_RPC_URL) {
 		console.error(`Using ${new URL(url).host}, a public node. It sees this request. Use --rpc for your own.`)
 	}
-	const settings = { provider: http(url), account: request.account ?? undefined, chainId }
+	const settings = { provider: http(url), account: request.account ?? undefined, chainId: values.chain }
 	let report = await explain(input, settings)
 	if (values.limit !== undefined) {
 		const [grant] = report.grants

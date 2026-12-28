@@ -110,7 +110,10 @@ test('amounts round down and survive a round trip', () => {
 	assert.equal(amount(7n, null), '7 units')
 	assert.equal(amount(7n, 0), '7')
 	assert.equal(parseAmount('1,250.5', 6), 1_250_500_000n)
-	for (const bad of ['', '-1', '1e6', '0.0000001', 'max', '0x10']) assert.equal(parseAmount(bad, 6), null, bad)
+	assert.equal(parseAmount('1,000,000', 0), 1_000_000n)
+	// Many people write a half as 0,5. Reading it as 5 would allow ten times as much.
+	for (const bad of ['', '-1', '1e6', '0.0000001', 'max', '0x10', '0,5', '1.234,5', '1,2', '1000,000'])
+		assert.equal(parseAmount(bad, 6), null, bad)
 	let seed = 7
 	for (let index = 0; index < 2000; index++) {
 		seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff

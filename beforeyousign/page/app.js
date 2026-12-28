@@ -42,7 +42,12 @@ async function run(input, { limit = null, original = input } = {}) {
 		const url = $('node').value.trim() || publicNode(chainId)
 		if (!url) throw new RequestError(`Add a node for chain ${chainId} below`)
 		if (!/^https?:\/\//.test(url)) throw new RequestError('The node address must start with https:// or http://')
-		const report = await explain(input, { provider: http(url), account: request.account ?? undefined, chainId })
+		// Pass only a chain the request names. Otherwise the report must say which chain we assumed.
+		const report = await explain(input, {
+			provider: http(url),
+			account: request.account ?? undefined,
+			chainId: request.chainId ?? undefined,
+		})
 		if (mine !== turn) return
 		show(report, { original, input, limit, live: true })
 	} catch (error) {
@@ -52,7 +57,7 @@ async function run(input, { limit = null, original = input } = {}) {
 		$('problem').textContent =
 			`${known ? error.message : 'Something went wrong on this page'}.${error instanceof NodeError ? ' Nothing was explained. Try again or use another node below.' : ''}`
 		if (!known) console.error(error)
-		const missing = /account that will sign/.test(error.message)
+		const missing = /account that will sign|different account/.test(error.message)
 		if (missing || error instanceof NodeError || /node/.test(error.message)) $('settings').open = true
 		if (missing) $('account').focus()
 		else if (error instanceof RequestError) $('request').setAttribute('aria-invalid', 'true')
@@ -79,7 +84,7 @@ function show(report, view) {
 				: `Recorded at block ${report.block.number}. `,
 			view.live ? null : el('button', { type: 'button', on: { click: () => run($('request').value) } }, 'Run it now'),
 		),
-		el('h2', { id: 'headline' }, report.headline),
+		el('h2', { id: 'headline', tabindex: -1 }, report.headline),
 		report.moves.length
 			? el(
 					'ul',
@@ -99,8 +104,12 @@ function show(report, view) {
 				)
 			: null,
 	]
+	const inside = $('result').contains(document.activeElement)
 	$('result').replaceChildren(...parts.filter(Boolean))
-	$('status').textContent = report.headline
+	// Replacing the result removes the button or field that started the run. Do not drop a keyboard user at the top.
+	const lost = view.live && (inside || document.activeElement === document.body)
+	if (lost) $('headline').focus()
+	$('status').textContent = lost ? '' : report.headline
 }
 
 const action = (title, ...body) => el('div', { class: 'action' }, el('h4', {}, title), el('div', {}, body))
@@ -242,8 +251,11 @@ function copy(label, value) {
 				button.textContent = label
 			}, 1600)
 		} catch {
-			button.after(el('textarea', { readonly: true, rows: 5, 'aria-label': label }, value))
-			button.remove()
+			const text = el('textarea', { readonly: true, rows: 5, 'aria-label': label }, value)
+			button.replaceWith(text)
+			text.focus()
+			text.select()
+			$('status').textContent = 'Your browser blocked copying. The request is selected.'
 		}
 	})
 	return button
@@ -282,6 +294,15 @@ $('form').addEventListener('submit', (event) => {
 	run($('request').value)
 })
 $('request').addEventListener('input', () => mark(null))
+// A result must never sit beside a request it does not describe.
+$('form').addEventListener('input', () => {
+	turn++
+	$('go').disabled = false
+	$('result').removeAttribute('aria-busy')
+	$('problem').textContent = ''
+	$('status').textContent = ''
+	$('result').replaceChildren(el('p', { class: 'source' }, 'You changed the request. Run it to see what it allows.'))
+})
 $('request').addEventListener('keydown', (event) => {
 	if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
 		event.preventDefault()
