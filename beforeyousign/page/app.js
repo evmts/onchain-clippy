@@ -208,8 +208,8 @@ function less(grant, report, view) {
 			{},
 			edited
 				? signed
-					? 'This is the smaller request. The app has to ask you for it. A signature cannot be edited in your wallet.'
-					: 'This is the smaller request. Many wallets let you type this number as the spending cap.'
+					? 'This is the changed request. The app has to ask you for it. A signature cannot be edited in your wallet.'
+					: 'This is the changed request. Many wallets let you type this number as the spending cap.'
 				: 'Set the most it may take, then run it again.',
 		),
 		el(
@@ -218,7 +218,7 @@ function less(grant, report, view) {
 			input,
 			el('span', { class: 'unit' }, symbol ?? 'units'),
 			el('button', {}, 'Run with this limit'),
-			edited ? copy('Copy smaller request', JSON.stringify(view.input, null, 2)) : null,
+			edited ? copy('Copy changed request', JSON.stringify(view.input, null, 2)) : null,
 			edited ? el('button', { type: 'button', on: { click: () => run(view.original) } }, 'Undo') : null,
 		),
 		problem,

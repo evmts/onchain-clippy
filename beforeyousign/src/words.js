@@ -51,7 +51,7 @@ const KIND = {
 	permit2: 'is Permit2, a contract many apps share.',
 }
 
-const isAll = ({ asset }, value) => value >= 1n << 159n || (asset.supply > 0n && value >= asset.supply)
+const isAll = ({ asset }, value) => value >= (1n << 160n) - 1n || (asset.supply > 0n && value >= asset.supply)
 
 function meaning(grant, report) {
 	const name = short(grant.spender)
@@ -66,6 +66,8 @@ function meaning(grant, report) {
 				: ''
 	if (report.status === 'unusable' || report.status === 'would-fail') {
 		const asked = grant.amount ?? grant.asked
+		if (grant.by)
+			return `It asks to ${grant.by > 0n ? 'raise' : 'lower'} the amount of ${token(grant)} ${name} can take by ${coins(grant, grant.by > 0n ? grant.by : -grant.by)}.`
 		if (asked === 0n) return `It asks to switch off ${name}’s permission to take your ${token(grant)}.`
 		if (grant.standard === 'item') return `It asks to let ${name} take your ${token(grant)} NFT #${grant.tokenId}.`
 		if (grant.standard === 'collection') return `It asks to let ${name} take every ${token(grant)} NFT you own.`
@@ -187,6 +189,12 @@ function grantNotes(grant, report) {
 		)
 	} else if (gone && !gone.ok && !grant.gateway)
 		notes.push('The withdrawal failed today. The permission stays, so it may work once the contract allows it.')
+	const lasting = active && ['erc20', 'permit2'].includes(grant.standard) && !grant.gateway && !grant.closed
+	const time = grant.expires === null || grant.expires > report.block.time + 120n
+	if (lasting && time && grant.steps.length && !grant.steps.some((step) => step.id === 'later'))
+		notes.push(
+			'We could not run a later payment in this token. The permission still covers tokens that arrive later, up to its limit.',
+		)
 	if (grant.standard === 'once' && active)
 		notes.push('The signature works one time. A second use is refused by the contract’s rules.')
 	return notes
@@ -204,7 +212,7 @@ function offText(grant, report) {
 		return 'Send both. The first cancels the signature if nobody has used it yet. The second clears the limit if they have.'
 	if (type === 'permit2-once') return `The signature can be used ${wait}. Send this first to cancel it.`
 	if (type === 'eip3009')
-		return `The signature can be used ${wait}. Cancelling needs another signature, “cancelAuthorization”, which we cannot build here. Moving the tokens to another account also stops it.`
+		return `The signature can be used ${wait}. Cancelling needs another signature, “cancelAuthorization”, which we cannot build here. It also fails while you hold less than that amount.`
 	return 'Send this any time to end the permission.'
 }
 
@@ -213,6 +221,14 @@ const UNUSABLE = {
 	used: 'The contract would refuse this signature. Its number has been used or cancelled.',
 	later: 'This signature cannot be used yet. It starts working after another one from you is used.',
 	early: 'This signature is not valid yet. It starts working later.',
+}
+
+const LASTING =
+	'This asks for a lasting permission that we do not read. It may let the app take tokens later without asking you.'
+const UNREAD = {
+	eth_sign: 'This asks you to sign a code nobody can read. It could be anything, including a transfer.',
+	wallet_requestExecutionPermissions: LASTING,
+	wallet_grantPermissions: LASTING,
 }
 
 export function describe(report) {
@@ -255,9 +271,8 @@ export function describe(report) {
 	if (status === 'not-understood') {
 		headline =
 			kind === 'message'
-				? report.subject === 'eth_sign'
-					? 'This asks you to sign a code nobody can read. It could be anything, including a transfer.'
-					: 'This signs a message we do not read. Some sites accept a signed message as an order or a login.'
+				? (UNREAD[report.subject] ??
+					'This signs a message we do not read. Some sites accept a signed message as an order or a login.')
 				: `We can’t explain this signature. It is a “${report.subject.replace(/[^\w ]/g, '')}”, which may still move your tokens.`
 		limits.push('We ran nothing. No explanation is not a sign that this is fine.')
 	} else if (status === 'not-recognized') {
@@ -279,6 +294,14 @@ export function describe(report) {
 			limits.push(
 				'We read token approval events and the request itself. A token with unusual rules could still hide one.',
 			)
+	}
+	if (report.partial && status === 'explained') {
+		headline += ` This request also makes ${kind === 'batch' ? 'a call' : 'calls'} we do not recognize, which could allow more.`
+	}
+	if (report.accountKind === 'delegated') {
+		limits.push(
+			'Your account already runs delegated code. That code has its own rules for moving your tokens, and we did not read them.',
+		)
 	}
 	if (report.delegates.length) {
 		headline = `This hands control of your whole account to the code at ${list(report.delegates.map(short))}.${grants.length ? ` ${headline}` : ''}`

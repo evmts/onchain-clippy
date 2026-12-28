@@ -36,9 +36,9 @@ Several warning products ended or were absorbed: [Harpie](https://www.theblock.c
 
 **Withdraw as the spender, directly on the token.** Simulations can be fooled by a contract that [detects them](https://tenderly.co/blog/how-to-protect-wallet-users-from-the-red-pill-attack/). We never run the spender’s code, so only the token could cheat, and we measure balances.
 
-**One JSON-RPC method, no dependency.** `eth_simulateV1` runs several blocks with changed times in one call. It worked on 28 December on dRPC, PublicNode, Reth’s public node and MEV Blocker for Ethereum, and on public Base and Arbitrum nodes. Optimism’s public node returned an error. The first plan was to run Tevm in the page. `tevm@1.0.0-rc.153` installs 689 MB and fails to import on Node 24, because `@evmts/zevm` expects an `EOFContainer` export that `@ethereumjs/evm` 10.2.0 does not have. Any EIP-1193 provider can be the engine, so Tevm can serve this when that is fixed.
+**One simulation method, no dependency.** `eth_simulateV1` runs several blocks with changed times in one call. It worked on 28 December on dRPC, PublicNode, Reth’s public node and MEV Blocker for Ethereum, and on public Base and Arbitrum nodes. Optimism’s public node returned an error. The first plan was to run Tevm in the page. `tevm@1.0.0-rc.153` installs 689 MB and fails to import on Node 24, because `@evmts/zevm` 0.0.0 expects an `EOFContainer` export that `@ethereumjs/evm` 10.2.0 does not have. The default `npm install tevm` fails the same way. Any EIP-1193 provider can be the engine, so Tevm can serve this when that is fixed.
 
-**“Unlimited” means more than every token in existence.** UNI’s largest limit is 2^96−1 and USDC’s is 2^256−1. Comparing with total supply covers both.
+**“Unlimited” means at least every token in existence.** UNI’s largest limit is 2^96−1 and USDC’s is 2^256−1. Comparing with total supply covers both.
 
 **Never say safe.** There is no green tick, no score and no brand list. Unknown requests are named and exit with their own code. A false alarm has a cost too: MetaMask users [report](https://github.com/MetaMask/metamask-extension/issues/32721) warnings that “make no sense”.
 

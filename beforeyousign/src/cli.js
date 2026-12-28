@@ -89,10 +89,17 @@ async function main() {
 	const chainId = request.chainId ?? 1
 	const url = values.rpc ?? process.env.ETH_RPC_URL ?? publicNode(chainId)
 	if (!url) throw new RequestError(`Add --rpc with a node for chain ${chainId}`)
-	if (!values.rpc && !process.env.ETH_RPC_URL) {
-		console.error(`Using ${new URL(url).host}, a public node. It sees this request. Use --rpc for your own.`)
+	const node = http(url)
+	let told = Boolean(values.rpc || process.env.ETH_RPC_URL)
+	const provider = {
+		request(args) {
+			if (!told)
+				console.error(`Using ${new URL(url).host}, a public node. It sees this request. Use --rpc for your own.`)
+			told = true
+			return node.request(args)
+		},
 	}
-	const settings = { provider: http(url), account: request.account ?? undefined, chainId: values.chain }
+	const settings = { provider, account: request.account ?? undefined, chainId: values.chain }
 	let report = await explain(input, settings)
 	if (values.limit !== undefined) {
 		const [grant] = report.grants
@@ -101,17 +108,19 @@ async function main() {
 		if (limit === null)
 			throw new RequestError(`--limit needs an amount such as 100, with at most ${grant.asset.decimals ?? 0} decimals`)
 		const smaller = withLimit(input, limit, options)
-		report = { ...(await explain(smaller, settings)), smallerRequest: smaller }
+		report = { ...(await explain(smaller, settings)), changedRequest: smaller }
 	}
 	if (values.json)
 		console.log(JSON.stringify(report, (_, value) => (typeof value === 'bigint' ? value.toString() : value), 2))
 	else {
 		console.log(print(report))
-		if (report.smallerRequest)
-			console.log(`${paint('bold', 'The smaller request')}\n${JSON.stringify(report.smallerRequest)}\n`)
+		if (report.changedRequest)
+			console.log(`${paint('bold', 'The changed request')}\n${JSON.stringify(report.changedRequest)}\n`)
 	}
-	if (['not-understood', 'not-recognized'].includes(report.status)) process.exitCode = 3
-	if (['would-fail', 'unusable'].includes(report.status)) process.exitCode = 4
+	// A signature we cannot run is not one the contract would refuse.
+	const unknown = report.status === 'would-fail' && report.kind === 'signature'
+	if (unknown || ['not-understood', 'not-recognized'].includes(report.status)) process.exitCode = 3
+	else if (['would-fail', 'unusable'].includes(report.status)) process.exitCode = 4
 }
 
 if (import.meta.main ?? process.argv[1]?.endsWith('cli.js')) {

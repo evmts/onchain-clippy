@@ -6,6 +6,14 @@ export class RequestError extends Error {
 }
 
 const ADDRESS = /^0x[\da-f]{40}$/i
+/** Requests that ask for a signature or a permission, but whose content we cannot replay. */
+const UNREAD = new Set([
+	'eth_sign',
+	'personal_sign',
+	// ERC-7715, by its current and earlier names
+	'wallet_requestExecutionPermissions',
+	'wallet_grantPermissions',
+])
 const HEX = /^0x([\da-f]{2})*$/i
 
 /** Accepts `0X` and mixed case. Changing the case of hex once slipped past a scanner, so normalize before reading. */
@@ -64,7 +72,10 @@ function readTyped(value) {
 	if (!typed || typeof typed !== 'object' || !typed.types || !typed.primaryType || !typed.message) {
 		throw new RequestError('The typed data needs "types", "primaryType" and "message"')
 	}
-	return typed
+	const fields = Object.values(typed.types)
+	const readable = fields.every((list) => Array.isArray(list) && list.every((field) => field?.name && field?.type))
+	if (!readable) throw new RequestError('The "types" in the typed data are not complete')
+	return typed.domain === null ? { ...typed, domain: {} } : typed
 }
 
 /**
@@ -112,9 +123,10 @@ export function readRequest(input, options = {}) {
 			const from = named(batch.from)
 			if (!from) throw new RequestError('Add the account that will sign')
 			const calls = batch.calls.map((call, index) => readCall(call, from, `Call ${index + 1}`))
-			return { ...base, kind: 'batch', chainId: chain(batch.chainId) ?? base.chainId, account: from, calls }
+			const delegates = [batch, ...batch.calls].flatMap(readDelegates)
+			return { ...base, kind: 'batch', chainId: chain(batch.chainId) ?? base.chainId, account: from, calls, delegates }
 		}
-		if (method === 'eth_sign' || method === 'personal_sign') return { ...base, kind: 'message', method, account }
+		if (UNREAD.has(method)) return { ...base, kind: 'message', method, account }
 		throw new RequestError(`${method.slice(0, 40)} is not a signing request`)
 	}
 	if (raw.types && raw.primaryType) return finishTyped(base, readTyped(raw), account)
@@ -122,19 +134,22 @@ export function readRequest(input, options = {}) {
 	throw new RequestError('Paste a transaction, a typed-data signature or a wallet request')
 }
 
+/** EIP-7702: code the account would run from now on. */
+const readDelegates = ({ authorizationList: list }) =>
+	Array.isArray(list)
+		? list.map((item) => address(item?.address ?? item?.contractAddress, 'The delegation target'))
+		: []
+
 function finishTransaction(base, tx, from) {
 	if (!from) throw new RequestError('Add the account that will sign')
 	const call = readCall(tx, from)
-	const delegates = Array.isArray(tx.authorizationList)
-		? tx.authorizationList.map((item) => address(item?.address ?? item?.contractAddress, 'The delegation target'))
-		: []
 	return {
 		...base,
 		kind: 'transaction',
 		chainId: chain(tx.chainId) ?? base.chainId,
 		account: from,
 		calls: [call],
-		delegates,
+		delegates: readDelegates(tx),
 	}
 }
 

@@ -70,6 +70,14 @@ export function readSignature(typed, signer) {
 		(Object.hasOwn(TYPES, primaryType) && TYPES[primaryType].includes(type)) ||
 		(witness && type.startsWith(`${primaryType}(${witness}`))
 	if (!known) return null
+	// Some wallets hash only the domain fields this type lists. If it leaves out the contract or the chain, the signature
+	// is not tied to the one shown.
+	const listed = typed.types.EIP712Domain
+	if (
+		Array.isArray(listed) &&
+		['verifyingContract', 'chainId'].some((name) => name in domain && !listed.some((field) => field.name === name))
+	)
+		return null
 	const contract = domain.verifyingContract ? address(domain.verifyingContract, 'The verifying contract') : null
 	if (!contract) return null
 	const need = (value) => {
@@ -202,12 +210,21 @@ export function readCalls(calls) {
 		try {
 			switch (call.data.slice(2, 10)) {
 				case SELECTOR.approve:
-				case SELECTOR.increaseAllowance:
 					found.push({ standard: 'approve', token: call.to, spender: data.address(0), asked: data.number(1) })
 					break
-				case SELECTOR.decreaseAllowance:
-					found.push({ standard: 'approve', token: call.to, spender: data.address(0), asked: 0n })
+				case SELECTOR.increaseAllowance:
+				case SELECTOR.decreaseAllowance: {
+					const more = call.data.startsWith(`0x${SELECTOR.increaseAllowance}`)
+					const by = data.number(1)
+					found.push({
+						standard: 'approve',
+						token: call.to,
+						spender: data.address(0),
+						asked: more ? by : 0n,
+						by: more ? by : -by,
+					})
 					break
+				}
 				case SELECTOR.setApprovalForAll:
 					found.push({ standard: 'collection', token: call.to, spender: data.address(0), asked: data.number(1) })
 					break

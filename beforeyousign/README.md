@@ -2,7 +2,7 @@
 
 See what a token permission allows, now and later, before you sign it.
 
-A wallet preview shows what moves today. A token approval moves nothing today, so the preview looks harmless. BeforeYouSign runs the request, then runs what the request allows: the withdrawal right after you sign, another one after a payment arrives a year later, and one more after you switch the permission off.
+A wallet preview shows what moves today. A token approval moves nothing today, so the preview looks harmless. BeforeYouSign runs the request, then runs what the request allows: the withdrawal right after you sign, another one after a payment arrives a year later (or just before the permission ends), and one more after you switch the permission off.
 
 ![The page shows a permit signature: the spender takes the balance now, a year later, and after the limit was set to zero](page/screenshot.png)
 
@@ -45,7 +45,7 @@ node src/cli.js request.json --rpc http://localhost:8545
 node src/cli.js request.json --limit 100    # the same request, asking for less
 ```
 
-`--json` prints the full report. The exit code is 0 when the request was explained, 1 when it could not run, 2 for bad input, 3 when we do not understand the request and 4 when the contract would refuse it now.
+`--json` prints the full report. The exit code is 0 when the request was explained, 1 when it could not run, 2 for bad input, 3 when we do not understand the request or cannot run it and 4 when the contract would refuse it now.
 
 **In your wallet or app.** Pass a node that supports `eth_simulateV1`, or any EIP-1193 provider connected to one:
 
@@ -72,9 +72,10 @@ The package is not on npm yet.
 | Permit2 `PermitSingle` and `PermitBatch` | The same, plus one second after it ends |
 | Approving Permit2 itself | A stranger is refused, then gets in with one more signature |
 | Permit2 one-time transfer, EIP-3009 transfer | One withdrawal |
+| Plain transfer | What moves |
 | NFT `approve` and `setApprovalForAll` | The NFT leaves, comes back a year later and may leave again |
 
-Anything else is named and refused, with exit code 3. We never call a request safe.
+Anything else gets no explanation and exit code 3. If a request mixes a permission with a call we do not recognize, the headline says so. We never call a request safe.
 
 ## Three things most previews leave out
 
@@ -85,9 +86,9 @@ Anything else is named and refused, with exit code 3. We never call a request sa
 ## How it works
 
 1. Read the request. For a signature, read only the fields its type covers. Extra fields in the message are ignored because they are never signed.
-2. Pin the latest block and run the request with `eth_simulateV1`. A signature does not exist yet, so we run the direct call that leaves the same state.
+2. Pin the latest block and run the request with `eth_simulateV1`. A signature does not exist yet, so we run the direct call that leaves the same permission.
 3. Find each permission from the request and from `Approval` events. Then read the limit before and after from the contract.
-4. Withdraw as the spender, by calling the token, or Permit2, directly. This does not run the spender’s own code, so a spender cannot hide by acting differently in a simulation.
+4. Withdraw as the spender, by calling the token, or Permit2, directly. A one-time signature is run as the contract that would carry it out. This does not run the spender’s own code, so a spender cannot hide by acting differently in a simulation.
 5. Measure every result from the account’s balance. A call that reports success and moves nothing is not counted.
 
 ## Limits
@@ -97,6 +98,7 @@ Anything else is named and refused, with exit code 3. We never call a request sa
 - State can change after the pinned block. A token contract can also detect simulation or change its rules.
 - Permissions are found from known calls and standard events. A token with its own scheme can hide one.
 - We do not read the order attached to a Permit2 witness signature, or explain marketplace orders, account delegation (EIP-7702) or wallet permission requests (ERC-7715).
+- We list up to 24 permissions and run up to four, starting with the ones that can cost the most. One NFT stands in for a whole collection.
 - NFT collections that do not list their owners’ tokens are explained but not run.
 - The node sees your request. Without `--rpc` or `ETH_RPC_URL` that is a public node: dRPC for Ethereum, PublicNode for Base or Arbitrum’s own.
 

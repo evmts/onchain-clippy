@@ -109,3 +109,25 @@ export const submitPermit2 = (owner, { details, spender, sigDeadline }, signatur
 	encode(SELECTOR.permit2Permit, owner, details.token, BigInt(details.amount), BigInt(details.expiration), BigInt(details.nonce), spender, BigInt(sigDeadline), 256n, 65n) +
 	signature.slice(2).padEnd(192, '0')
 export const tx = (from, to, data, extra = {}) => ({ method: 'eth_sendTransaction', params: [{ from, to, data, chainId: '0x7a69', ...extra }] })
+export const permit2BatchData = (details, spender, sigDeadline) => {
+	const { PermitSingle: _, ...types } = permit2Data({}, spender, sigDeadline).types
+	return {
+		...permit2Data({}, spender, sigDeadline),
+		types: { ...types, PermitBatch: fields('PermitDetails[] details,address spender,uint256 sigDeadline') },
+		primaryType: 'PermitBatch',
+		message: { details, spender, sigDeadline },
+	}
+}
+export const submitPermit2Batch = (owner, { details, spender, sigDeadline }, signature) =>
+	encode(
+		SELECTOR.permit2PermitBatch,
+		owner,
+		96n,
+		BigInt(32 * (7 + 4 * details.length)),
+		96n,
+		spender,
+		BigInt(sigDeadline),
+		BigInt(details.length),
+		...details.flatMap((item) => [item.token, BigInt(item.amount), BigInt(item.expiration), BigInt(item.nonce)]),
+		65n,
+	) + signature.slice(2).padEnd(192, '0')

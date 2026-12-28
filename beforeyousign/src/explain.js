@@ -40,7 +40,10 @@ export async function explain(input, { provider, account, chainId } = {}) {
 	await replay.pin(request.chainId)
 	const effects = signature ? signature.calls : request.calls
 	const named = signature ? signature.grants : readCalls(request.calls)
-	const found = await survey(replay, base.account, effects, named)
+	const [found, accountKind] = await Promise.all([
+		survey(replay, base.account, effects, named),
+		replay.identify(base.account),
+	])
 	const usable = signature ? await checkSignature(replay, signature, found) : null
 	const report = {
 		...base,
@@ -52,13 +55,16 @@ export async function explain(input, { provider, account, chainId } = {}) {
 		moves: [...found.moved].map((token) => found.assets.get(token)).filter(({ before, after }) => before !== after),
 		items: found.items.map((item) => ({ ...item, asset: found.assets.get(item.token) })),
 		more: found.more,
+		accountKind,
+		/** A call we do not know can allow more than the permissions we found. */
+		partial: !signature && !recognizes(request.calls),
 		assumedChain: request.chainId === null || (request.typed !== null && request.typed.domain?.chainId === undefined),
 	}
 	// In a batch, an approval can stay even though a later call fails.
 	const sticks = request.kind === 'batch' && found.grants.some((grant) => grant.after > grant.before)
 	if (usable && !['ready', 'unchecked'].includes(usable)) report.status = 'unusable'
 	else if (found.failed && !sticks) report.status = 'would-fail'
-	else if (!signature && !found.grants.length && !recognizes(request.calls)) report.status = 'not-recognized'
+	else if (report.partial && !found.grants.length) report.status = 'not-recognized'
 
 	const live = found.grants.filter(
 		(grant) =>
@@ -136,9 +142,13 @@ async function checkSignature(replay, signature, found) {
 		return call.ok && call.data.length === 66 ? number(call) : null
 	}
 	if (type === 'permit2') {
+		// A batch may list one token twice. Each entry uses up a number, so the second one expects the next number.
+		const seen = new Map()
 		const checks = signature.grants.map((grant) => {
+			const earlier = seen.get(grant.token) ?? 0n
+			seen.set(grant.token, earlier + 1n)
 			const now = found.grants.find((item) => item.token === grant.token && item.spender === grant.spender)
-			return order(now?.stored ?? null, grant.nonce)
+			return order(now?.stored ?? null, grant.nonce - earlier)
 		})
 		return ['used', 'later', 'unchecked'].find((state) => checks.includes(state)) ?? 'ready'
 	}

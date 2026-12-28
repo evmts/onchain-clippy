@@ -6,11 +6,13 @@ import { COLLECTOR } from '../src/replay.js'
 import {
 	onceBatchData,
 	onceData,
+	permit2BatchData,
 	permit2Data,
 	permitData,
 	startChain,
 	submitPermit,
 	submitPermit2,
+	submitPermit2Batch,
 	tx,
 } from './lib/chain.mjs'
 
@@ -516,4 +518,99 @@ test('a request with too many tokens is the request’s problem, not the node’
 		},
 	}
 	await assert.rejects(explain(batch, { provider }), { name: 'RequestError', message: /touches 73 tokens/ })
+})
+
+test('a call we do not know is never hidden behind an approval we do', async () => {
+	const token = await chain.token()
+	await chain.mint(token, chain.me, 1000n)
+	const known = { to: token, data: encode(SELECTOR.approve, chain.app, 100n) }
+	const batch = (...calls) => ({
+		method: 'wallet_sendCalls',
+		params: [{ from: chain.me, chainId: '0x7a69', calls: [known, ...calls] }],
+	})
+	const hidden = await run(batch({ to: chain.other, data: encode('959b8c3f', chain.app) }))
+	assert.match(hidden.headline, /up to 0.0001 COIN.*also makes a call we do not recognize, which could allow more/)
+	assert.doesNotMatch((await run(batch())).headline, /recognize/)
+})
+
+test('a batch that hands over the account says so', async () => {
+	const token = await chain.token()
+	const calls = [{ to: token, data: encode(SELECTOR.transfer, chain.app, 0n) }]
+	const authorizationList = [{ address: chain.app, chainId: '0x7a69', nonce: '0x0' }]
+	const params = [{ from: chain.me, chainId: '0x7a69', calls, authorizationList }]
+	assert.match(
+		(await run({ method: 'wallet_sendCalls', params })).headline,
+		/^This hands control of your whole account/,
+	)
+})
+
+test('an account that already runs delegated code is told', async () => {
+	const token = await chain.token()
+	const account = '0x00000000000000000000000000000000000d3134'
+	await chain.provider.request({ method: 'anvil_setCode', params: [account, `0xef0100${chain.app.slice(2)}`] })
+	const report = await run(tx(account, token, encode(SELECTOR.approve, chain.app, 1n)))
+	assert.match(report.limits.join(' '), /already runs delegated code/)
+	assert.doesNotMatch((await run(approve(token, 1n))).limits.join(' '), /delegated/)
+})
+
+test('a signature that is not tied to the contract it shows is not explained', async () => {
+	const token = await chain.token()
+	const message = { owner: chain.me, spender: chain.app, value: '1', nonce: '0', deadline: '99999999999' }
+	const typed = permitData(token, 'COIN', message)
+	assert.equal((await run(typed)).status, 'explained')
+	for (const missing of ['verifyingContract', 'chainId']) {
+		const loose = structuredClone(typed)
+		loose.types.EIP712Domain = loose.types.EIP712Domain.filter((field) => field.name !== missing)
+		assert.equal((await run(loose)).status, 'not-understood', missing)
+	}
+	const { EIP712Domain, ...types } = typed.types
+	assert.ok(EIP712Domain)
+	assert.equal((await run({ ...typed, types })).status, 'explained', 'libraries fill in a missing domain type')
+})
+
+test('a failing change to a limit is not called switching it off', async () => {
+	const token = await chain.token()
+	const lower = await run(tx(chain.me, token, encode(SELECTOR.decreaseAllowance, chain.app, 1_000_000n)))
+	assert.equal(lower.status, 'would-fail')
+	assert.match(lower.grants[0].meaning, /asks to lower the amount of COIN .* can take by 1 COIN/)
+})
+
+test('a batch that lists one token twice is a live permission, and the off request stops it', async () => {
+	const token = await chain.token()
+	await chain.mint(token, chain.me, 1000n)
+	await chain.mine({ from: chain.me, to: token, data: encode(SELECTOR.approve, PERMIT2, MAX_UINT256) })
+	const end = String((await chain.now()) + YEAR * 3)
+	const entry = (amount, nonce) => ({ token, amount: String(amount), expiration: end, nonce })
+	const typed = permit2BatchData([entry(1n, '0'), entry(MAX_UINT160, '1')], chain.app, end)
+	const report = await run({ method: 'eth_signTypedData_v4', params: [chain.me, typed] })
+	assert.equal(report.signature.usable, 'ready')
+	assert.equal(report.grants.length, 1)
+	assert.match(report.headline, /can take all your COIN/)
+	assert.equal(steps(report.grants[0]).now, 1000n)
+
+	// The chain agrees: the signature is accepted, and refused once the off request is sent.
+	const signature = await chain.sign(chain.me, typed)
+	const submit = { from: chain.other, to: PERMIT2, data: submitPermit2Batch(chain.me, typed.message, signature) }
+	const mark = await chain.provider.request({ method: 'evm_snapshot' })
+	assert.ok((await chain.mine(submit)).ok)
+	await chain.provider.request({ method: 'evm_revert', params: [mark] })
+	const { to, data } = report.grants[0].off[0].params[0]
+	assert.ok((await chain.mine({ from: chain.me, to, data })).ok)
+	assert.equal((await chain.mine(submit)).ok, false)
+})
+
+test('a later payment we cannot run is mentioned', async () => {
+	const token = await chain.deploy('FeeToken')
+	await chain.mint(token, chain.me, 1000n)
+	const [grant] = (await run(approve(token, MAX_UINT256))).grants
+	assert.equal(steps(grant).later, undefined)
+	assert.match(grant.notes.join(' '), /could not run a later payment.*still covers tokens that arrive later/)
+})
+
+test('incomplete typed data is bad input, not a crash', async () => {
+	const token = await chain.token()
+	const message = { owner: chain.me, spender: chain.app, value: '1', nonce: '0', deadline: '99999999999' }
+	const typed = permitData(token, 'COIN', message)
+	await assert.rejects(run({ ...typed, types: { Permit: [null] } }), { name: 'RequestError' })
+	assert.equal((await run({ ...typed, domain: null })).status, 'not-understood')
 })

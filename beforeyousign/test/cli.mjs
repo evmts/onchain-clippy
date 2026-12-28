@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { MAX_UINT256, SELECTOR, encode } from '../src/abi.js'
-import { startChain, tx } from './lib/chain.mjs'
+import { permitData, startChain, tx } from './lib/chain.mjs'
 
 const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url))
 const run = (args, input = '') =>
@@ -59,7 +59,17 @@ test('exit codes separate bad input, a dead node and a request we cannot explain
 	const blind = await run(['--rpc', chain.url], JSON.stringify({ method: 'eth_sign', params: [chain.me, '0x00'] }))
 	assert.equal(blind.code, 3)
 	assert.match(blind.stdout, /a code nobody can read/)
+	const lasting = { method: 'wallet_grantPermissions', params: [{ permissions: [] }] }
+	const session = await run([], JSON.stringify(lasting))
+	assert.equal(session.stderr, '', 'nothing was sent, so no node saw it')
+	assert.equal(session.code, 3)
+	assert.match(session.stdout, /a lasting permission that we do not read/)
 	assert.equal((await run(['x.json', '--limit'])).code, 2)
+	const only = await chain.deploy('PermitOnly')
+	const message = { owner: chain.me, spender: chain.app, value: '1', nonce: '0', deadline: '99999999999' }
+	const unrun = await run(['--rpc', chain.url], JSON.stringify(permitData(only, 'COIN', message)))
+	assert.equal(unrun.code, 3)
+	assert.match(unrun.stdout, /could not run it, so treat it\s+as real/)
 	const { params } = JSON.parse(request)
 	const refused = { ...params[0], data: encode(SELECTOR.transfer, chain.app, MAX_UINT256) }
 	assert.equal((await run(['--rpc', chain.url], JSON.stringify(refused))).code, 4)
