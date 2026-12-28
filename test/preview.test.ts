@@ -34,3 +34,15 @@ test('the container requires its RPC URL at runtime', async () => {
 	expect(command).toContain('EXECUTION_RPC_URL:?')
 	expect(command).not.toContain('://')
 })
+
+test('non-hex calldata is rejected even with an even length and a valid selector', () => {
+	expect(() => previewRequest({ ...input, data: '0xd0e30db0zz' })).toThrow('calldata')
+	expect(previewRequest({ ...input, data: '0xd0e30db000' }).data).toBe('0xd0e30db000')
+})
+
+test('unsafe numeric quantities fail instead of rounding the preview', () => {
+	const value = '9007199254740993'
+	expect(previewRequest({ ...input, value }).value).toBe(9007199254740993n)
+	expect(() => previewRequest({ ...input, value: Number(value) })).toThrow()
+	expect(() => previewRequest({ ...input, chainId: value })).toThrow('chain ID')
+})
