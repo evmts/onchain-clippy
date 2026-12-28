@@ -374,6 +374,10 @@ dd {
 	overflow-wrap: anywhere;
 	font-variant-ligatures: none;
 }
+.action .call {
+	font-size: 0.8125rem;
+	overflow-wrap: anywhere;
+}
 .action ul {
 	margin: 0;
 	padding-left: 18px;

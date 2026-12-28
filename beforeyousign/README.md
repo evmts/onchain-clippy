@@ -56,6 +56,7 @@ const report = await explain(request, { provider: http('https://eth.drpc.org'), 
 report.headline         // "0x66a9…a8af can take all your USDC, now and whenever more arrives."
 report.grants[0].steps  // each attempt, with the amount measured from your balance
 report.grants[0].off    // the requests that switch it off
+report.grants[0].offByHand // the same calls, as you would type them on a block explorer
 withLimit(request, 100_000_000n) // the same request, limited to 100 USDC
 ```
 

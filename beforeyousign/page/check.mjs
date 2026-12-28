@@ -41,15 +41,17 @@ try {
 	await check('opens with a recorded result and contacts nobody', async (page, outside) => {
 		await headline(page).waitFor()
 		assert.match(await headline(page).textContent(), /can take all your USDC, now and whenever more arrives/)
-		assert.match(await page.locator('.source').textContent(), /Recorded at block/)
+		assert.match(await page.locator('.source').textContent(), /This is an example, not your account. Recorded at block/)
+		assert.match(await page.locator('.call').first().textContent(), /^approve\(0x[\da-f]{40}, 0\) on 0x[\da-f]{40}$/)
 		assert.equal(await page.locator('.replay li').count(), 3)
 		assert.deepEqual(outside, [])
-		assert.ok(!(await page.locator('#result').textContent()).includes('null'))
+		assert.doesNotMatch(await page.locator('#result').textContent(), /null|undefined|\[object/)
 	})
 	await check('every example shows a result', async (page, outside) => {
 		for (const button of await page.locator('#examples button').all()) {
 			await button.click()
 			assert.ok((await headline(page).textContent()).length > 20)
+			assert.doesNotMatch(await page.locator('#result').textContent(), /null|undefined|\[object/)
 			assert.equal(await button.getAttribute('aria-pressed'), 'true')
 		}
 		assert.deepEqual(outside, [])

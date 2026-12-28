@@ -1,5 +1,5 @@
 import { examples } from '../src/examples.js'
-import { http, NodeError, RequestError, explain, parseAmount, publicNode, withLimit } from '../src/index.js'
+import { http, BY_HAND, NodeError, RequestError, explain, parseAmount, publicNode, withLimit } from '../src/index.js'
 import { readRequest } from '../src/request.js'
 
 const $ = (id) => document.getElementById(id)
@@ -81,7 +81,7 @@ function show(report, view) {
 				? report.block
 					? `Ran after block ${report.block.number}. Nothing was sent.`
 					: 'Read only. Nothing was sent.'
-				: `Recorded at block ${report.block.number}. `,
+				: `This is an example, not your account. Recorded at block ${report.block.number}. `,
 			view.live ? null : el('button', { type: 'button', on: { click: () => run($('request').value) } }, 'Run it now'),
 		),
 		el('h2', { id: 'headline', tabindex: -1 }, report.headline),
@@ -230,6 +230,10 @@ function off(grant) {
 	return action(
 		'Switch it off',
 		el('p', {}, grant.offText),
+		grant.off.length ? el('p', {}, BY_HAND) : null,
+		...grant.offByHand.map(({ to, text }) =>
+			el('p', { class: 'call' }, el('code', {}, text), ' on ', el('code', {}, to)),
+		),
 		grant.off.length
 			? el(
 					'div',

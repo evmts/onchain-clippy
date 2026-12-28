@@ -190,22 +190,39 @@ function pull(grant, account, amount) {
 /** The calls that turn a permission off, sent by the account that granted it. */
 export function offCalls(grant, account, { signed = false } = {}) {
 	const { standard, token, spender } = grant
-	const call = (to, data) => ({ from: account, to, data, value: 0n })
+	/** `text` is the same call as a person would enter it on a block explorer. */
+	const call = (to, data, text) => ({ from: account, to, data, value: 0n, text })
 	if (standard === 'permit2') {
 		const lockdown = `0x${SELECTOR.lockdown}${[32n, 1n].map((n) => n.toString(16).padStart(64, '0')).join('')}${encode('', token, spender).slice(2)}`
 		// lockdown leaves the nonce alone, so a signed permit that nobody has submitted yet would survive it.
-		return signed
-			? [call(PERMIT2, encode(SELECTOR.invalidateNonces, token, spender, grant.nonce + 1n)), call(PERMIT2, lockdown)]
-			: [call(PERMIT2, lockdown)]
+		const lock = call(PERMIT2, lockdown, `lockdown([["${token}", "${spender}"]])`)
+		if (!signed) return [lock]
+		const next = grant.nonce + 1n
+		return [
+			call(
+				PERMIT2,
+				encode(SELECTOR.invalidateNonces, token, spender, next),
+				`invalidateNonces(${token}, ${spender}, ${next})`,
+			),
+			lock,
+		]
 	}
 	if (standard === 'once') {
-		return grant.via
-			? [call(PERMIT2, encode(SELECTOR.invalidateUnorderedNonces, grant.nonce >> 8n, 1n << (grant.nonce & 255n)))]
-			: []
+		if (!grant.via) return []
+		const [word, mask] = [grant.nonce >> 8n, 1n << (grant.nonce & 255n)]
+		return [
+			call(
+				PERMIT2,
+				encode(SELECTOR.invalidateUnorderedNonces, word, mask),
+				`invalidateUnorderedNonces(${word}, ${mask})`,
+			),
+		]
 	}
-	if (standard === 'collection') return [call(token, encode(SELECTOR.setApprovalForAll, spender, false))]
-	if (standard === 'item') return [call(token, encode(SELECTOR.approve, ZERO, grant.tokenId))]
-	return [call(token, encode(SELECTOR.approve, spender, 0n))]
+	if (standard === 'collection')
+		return [call(token, encode(SELECTOR.setApprovalForAll, spender, false), `setApprovalForAll(${spender}, false)`)]
+	if (standard === 'item')
+		return [call(token, encode(SELECTOR.approve, ZERO, grant.tokenId), `approve(${ZERO}, ${grant.tokenId})`)]
+	return [call(token, encode(SELECTOR.approve, spender, 0n), `approve(${spender}, 0)`)]
 }
 
 const MOST = 24

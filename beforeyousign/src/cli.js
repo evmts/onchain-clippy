@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { parseArgs, styleText } from 'node:util'
 import { examples } from './examples.js'
-import { http, NodeError, RequestError, explain, parseAmount, publicNode, withLimit } from './index.js'
+import { http, BY_HAND, NodeError, RequestError, explain, parseAmount, publicNode, withLimit } from './index.js'
 
 const HELP = `See what a token permission allows before you sign it.
 
@@ -52,7 +52,10 @@ export function print(report) {
 		out.push(paint('dim', `Token    ${grant.asset.address}`), paint('dim', `Allowed  ${grant.spender}`), '')
 		if (grant.offText && grant.after > 0n) {
 			out.push(paint('bold', 'To switch it off'), wrap(grant.offText))
-			for (const { params } of grant.off) out.push(`  to    ${params[0].to}`, `  data  ${params[0].data}`)
+			if (grant.off.length) out.push('', wrap(BY_HAND))
+			grant.offByHand.forEach(({ to, text }, index) =>
+				out.push('', `  contract  ${to}`, `  call      ${text}`, `  data      ${grant.off[index].params[0].data}`),
+			)
 			out.push('')
 		}
 	})

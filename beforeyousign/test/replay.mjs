@@ -529,7 +529,10 @@ test('a call we do not know is never hidden behind an approval we do', async () 
 		params: [{ from: chain.me, chainId: '0x7a69', calls: [known, ...calls] }],
 	})
 	const hidden = await run(batch({ to: chain.other, data: encode('959b8c3f', chain.app) }))
-	assert.match(hidden.headline, /up to 0.0001 COIN.*also makes a call we do not recognize, which could allow more/)
+	assert.match(
+		hidden.headline,
+		/up to 0.0001 COIN.*We do not recognize everything this request does, so it could allow more/,
+	)
 	assert.doesNotMatch((await run(batch())).headline, /recognize/)
 })
 
@@ -613,4 +616,48 @@ test('incomplete typed data is bad input, not a crash', async () => {
 	const typed = permitData(token, 'COIN', message)
 	await assert.rejects(run({ ...typed, types: { Permit: [null] } }), { name: 'RequestError' })
 	assert.equal((await run({ ...typed, domain: null })).status, 'not-understood')
+})
+
+test('the off request a person can type is the same call as the data', async () => {
+	const token = await chain.token()
+	const items = await chain.deploy('Items', '1'.padStart(64, '0'))
+	await chain.mint(token, chain.me, 1000n)
+	await chain.mintItem(items, chain.me)
+	await chain.mine({ from: chain.me, to: token, data: encode(SELECTOR.approve, PERMIT2, MAX_UINT256) })
+	const end = String((await chain.now()) + YEAR)
+	const signed = (typed) => ({ method: 'eth_signTypedData_v4', params: [chain.me, typed] })
+	const requests = [
+		approve(token, 5n),
+		tx(chain.me, items, encode(SELECTOR.approve, chain.app, 1n)),
+		tx(chain.me, items, encode(SELECTOR.setApprovalForAll, chain.app, true)),
+		signed(permit2Data({ token, amount: '5', expiration: end, nonce: '0' }, chain.app, end)),
+		signed(onceData(token, '5', chain.app, '700', end)),
+	]
+	const names = []
+	for (const request of requests) {
+		const [grant] = (await run(request)).grants
+		assert.equal(grant.offByHand.length, grant.off.length)
+		grant.offByHand.forEach(({ to, text }, index) => {
+			const [call] = grant.off[index].params
+			assert.equal(to, call.to)
+			const [, name, args] = /^(\w+)\((.*)\)$/.exec(text)
+			names.push(name)
+			const words = call.data.slice(10)
+			let from = 0
+			for (const arg of args.match(/0x[\da-f]+|\d+|false/g)) {
+				const word = (arg === 'false' ? 0n : BigInt(arg)).toString(16).padStart(64, '0')
+				const at = words.indexOf(word, from)
+				assert.ok(at >= 0 && at % 64 === 0, `${text}: ${arg}`)
+				from = at + 64
+			}
+		})
+	}
+	assert.deepEqual(names, [
+		'approve',
+		'approve',
+		'setApprovalForAll',
+		'invalidateNonces',
+		'lockdown',
+		'invalidateUnorderedNonces',
+	])
 })

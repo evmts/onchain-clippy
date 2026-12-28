@@ -105,6 +105,8 @@ export async function explain(input, { provider, account, chainId } = {}) {
 				steps,
 				skipped: grant.after > 0n && index >= MAX_REPLAYS,
 				off: grant.after > 0n ? offRequests(grant, base.account, replay.chainId, signed) : [],
+				offByHand:
+					grant.after > 0n ? offCalls(grant, base.account, { signed }).map(({ to, text }) => ({ to, text })) : [],
 				canLimit:
 					index === 0 && ['erc20', 'permit2', 'once'].includes(grant.standard) && limitRequest(request, 0n) !== null,
 			}

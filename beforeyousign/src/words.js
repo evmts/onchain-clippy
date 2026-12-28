@@ -43,8 +43,12 @@ const coins = (grant, value) => `${amount(value, grant.asset.decimals)} ${token(
 const list = (items) =>
 	items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
 
+export const BY_HAND =
+	'Your wallet may have its own button for this. If not, find the contract on a block explorer, open its “Write” tab, connect the same account and call:'
+
 const KIND = {
-	account: 'has no code. Whoever holds its key decides. Apps normally ask for permission from a contract.',
+	account:
+		'looks like an ordinary wallet, not a contract. Whoever holds its key decides. Apps normally ask for permission from a contract.',
 	delegated: 'is someone’s wallet running delegated code. Whoever holds its key decides.',
 	contract: 'is a contract.',
 	upgradeable: 'is a contract whose code can be replaced. What it does today may not be what it does later.',
@@ -189,6 +193,8 @@ function grantNotes(grant, report) {
 		)
 	} else if (gone && !gone.ok && !grant.gateway)
 		notes.push('The withdrawal failed today. The permission stays, so it may work once the contract allows it.')
+	if (active && grant.standard === 'collection')
+		notes.push('You cannot set a smaller limit. This kind of permission always covers the whole collection.')
 	const lasting = active && ['erc20', 'permit2'].includes(grant.standard) && !grant.gateway && !grant.closed
 	const time = grant.expires === null || grant.expires > report.block.time + 120n
 	if (lasting && time && grant.steps.length && !grant.steps.some((step) => step.id === 'later'))
@@ -206,14 +212,14 @@ function offText(grant, report) {
 	const deadline = report.signature?.deadline
 	const wait = deadline ? `until ${date(deadline)}` : 'with no deadline'
 	if (type === 'eip2612' || type === 'dai') {
-		return `Your signature can be submitted ${wait}. Setting the limit to zero does not cancel an unused signature. Send this after it is used. To cancel it sooner, submit a different permit for this token yourself.`
+		return `Your signature can be submitted ${wait}. Setting the limit to zero does not cancel an unused signature. Send this after it is used. Only another permit for this token, signed and submitted by you, cancels it sooner.`
 	}
 	if (type === 'permit2')
 		return 'Send both. The first cancels the signature if nobody has used it yet. The second clears the limit if they have.'
 	if (type === 'permit2-once') return `The signature can be used ${wait}. Send this first to cancel it.`
 	if (type === 'eip3009')
 		return `The signature can be used ${wait}. Cancelling needs another signature, “cancelAuthorization”, which we cannot build here. It also fails while you hold less than that amount.`
-	return 'Send this any time to end the permission.'
+	return 'You can end the permission at any time.'
 }
 
 const UNUSABLE = {
@@ -296,7 +302,7 @@ export function describe(report) {
 			)
 	}
 	if (report.partial && status === 'explained') {
-		headline += ` This request also makes ${kind === 'batch' ? 'a call' : 'calls'} we do not recognize, which could allow more.`
+		headline += ' We do not recognize everything this request does, so it could allow more.'
 	}
 	if (report.accountKind === 'delegated') {
 		limits.push(
