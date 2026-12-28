@@ -17,14 +17,7 @@ export const getManifest = ({ dev }: { dev?: boolean }) => ({
 	},
 	content_scripts: [
 		{
-			id: 'inpage',
-			matches: ['*://*/*'],
-			js: ['src/entries/content/index.ts'],
-			run_at: 'document_start',
-			world: 'MAIN',
-		},
-		{
-			id: 'inpage2',
+			id: 'preview',
 			matches: ['*://*/*'],
 			js: ['src/entries/content/listen.ts'],
 			run_at: 'document_start',

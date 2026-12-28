@@ -15,7 +15,7 @@ const defineOptions = {
 export default defineConfig({
 	define: defineOptions,
 	build: {
-		emptyOutDir: false,
+		emptyOutDir: !dev,
 		modulePreload: false,
 		outDir,
 		rollupOptions: {

@@ -4,6 +4,8 @@ services:
     build: .
     image: helios:latest
     platform: linux/amd64
+    environment:
+      - EXECUTION_RPC_URL
     ports:
       - "8545:8545"
       - "8080:80"

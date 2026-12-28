@@ -1,55 +1,17 @@
-import { type ContractParams } from 'tevm'
-import { type Abi, decodeFunctionData } from 'viem'
+import { callParameters, previewRequest } from './preview.js'
 import { resolveSimulateArgs, simulateTx } from './simulate.js'
 
-interface TransactionData {
-	chainId: string
-	data: `0x${string}`
-	from: `0x${string}`
-	gas: string
-	gasPrice: string
-	to: `0x${string}`
-	value: string
+async function preview(input: unknown) {
+	const request = previewRequest(input)
+	const { abi } = await resolveSimulateArgs(request.to, request.chainId)
+	return simulateTx(callParameters(request, abi), request.chainId)
 }
 
-function startMessageListener() {
-	async function intercept(message: TransactionData) {
-		// console.log("Hello, World")
-		// console.log(message)
-		// console.log(message.chainId) // if exists do hex to number
-		// console.log(message.data)
-		// console.log(message.from)
-		// console.log(message.gas)
-		// console.log(message.gasPrice)
-		// console.log(message.to)
-		// console.log(message.value)
-
-		// tevm simulate transaction
-		const { abi } = await resolveSimulateArgs(message.to, 0x2105)
-		const { functionName, args } = decodeFunctionData({
-			abi,
-			data: message.data,
-		})
-
-		const params: ContractParams<Abi, string> = {
-			abi,
-			functionName,
-			args,
-			to: message.to,
-			from: message.from,
-			skipBalance: true,
-		}
-
-		const result = await simulateTx(params, 0x2105)
-
-		console.log(result)
-	}
-	chrome.runtime.onMessage.addListener((message, _sender, _sendResponse) => {
-		if (message.message?.method !== 'eth_sendTransaction') return
-		;(async () => {
-			await intercept(message.message.params[0])
-		})()
-	})
-}
-
-startMessageListener()
+chrome.runtime.onMessage.addListener((message) => {
+	const request = message?.message
+	if (request?.method !== 'eth_sendTransaction') return
+	preview(request.params?.[0]).then(
+		(result) => console.log('Transaction preview', result),
+		() => console.warn('Transaction preview unavailable'),
+	)
+})

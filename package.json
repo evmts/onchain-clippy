@@ -10,7 +10,8 @@
     "test": "bun test"
   },
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "app/*"
   ],
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",

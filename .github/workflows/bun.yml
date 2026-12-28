@@ -13,7 +13,7 @@ env:
 
 jobs:
   build:
-    name: Nx CI Job
+    name: Extension and library checks
     runs-on: ubuntu-latest
     steps:
       # Step 1: Checkout
@@ -35,6 +35,9 @@ jobs:
       # Step 5: Test
       - name: Test
         run: bun run test
+
+      - name: Build the extension and check its size
+        run: bunx pnpm@9.15.9 --filter @onchain-clippy/extension run build
 
   docker-build:
       name: Docker Build Verification

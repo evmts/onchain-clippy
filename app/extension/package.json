@@ -10,7 +10,7 @@
   "type": "module",
   "scripts": {
     "all": "pnpm i && bun run build",
-    "build": "tsc && vite build && node --experimental-vm-modules ../../bench/frontend.mjs",
+    "build": "tsc && cross-env NODE_ENV=production vite build && node --experimental-vm-modules ../../bench/frontend.mjs",
     "dev": "tsc && cross-env NODE_ENV=development vite build"
   },
   "keywords": [],

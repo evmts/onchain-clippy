@@ -1,5 +1,5 @@
 // Run with Node 24+ and --experimental-vm-modules. No application code is evaluated.
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SourceTextModule } from 'node:vm'
@@ -46,11 +46,27 @@ const totals = {
 	gzipBytes: assets.reduce((sum, asset) => sum + asset.gzip, 0),
 	parseCpuMs: [...samples].sort((a, b) => a - b)[2],
 }
-const largest = assets.sort((a, b) => b.gzip - a.gzip).slice(0, 5).map(({ path, gzip }) => ({ path, gzip }))
-console.log(JSON.stringify({ root, node: process.version, files: assets.length, scripts: sources.length, totals, limits, samples, largest }))
+const largest = assets
+	.sort((a, b) => b.gzip - a.gzip)
+	.slice(0, 5)
+	.map(({ path, gzip }) => ({ path, gzip }))
+console.log(
+	JSON.stringify({
+		root,
+		node: process.version,
+		files: assets.length,
+		scripts: sources.length,
+		totals,
+		limits,
+		samples,
+		largest,
+	}),
+)
 for (const key of Object.keys(limits)) {
 	if (totals[key] > limits[key]) {
-		console.error(`${key} exceeds the frontend budget by ${totals[key] - limits[key]} (${totals[key]} > ${limits[key]})`)
+		console.error(
+			`${key} exceeds the frontend budget by ${totals[key] - limits[key]} (${totals[key]} > ${limits[key]})`,
+		)
 		process.exitCode = 1
 	}
 }

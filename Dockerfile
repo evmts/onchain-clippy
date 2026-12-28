@@ -11,4 +11,4 @@ RUN curl -L "https://github.com/a16z/helios/releases/download/0.7.0/helios_linux
 EXPOSE 8545
 EXPOSE 80
 
-CMD ["/usr/local/bin/helios", "ethereum", "--execution-rpc", "https://eth-mainnet.g.alchemy.com/v2/a--NIcyeycPntQX42kunxUIVkg6_ekYc"]
+CMD exec /usr/local/bin/helios ethereum --execution-rpc "${EXECUTION_RPC_URL:?Set EXECUTION_RPC_URL at runtime}"

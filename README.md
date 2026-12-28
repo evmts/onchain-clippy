@@ -38,11 +38,28 @@ docker compose config --services
 
 You should see `helios`. This check runs without building the image or contacting an RPC provider.
 
-To run Helios, use a host that supports `linux/amd64` and provides the `/var/run/tappd.sock` mount. Set `EXECUTION_RPC_URL` to your Ethereum execution endpoint in your shell, then override the image’s default command for this run.
+To run Helios, use a host that supports `linux/amd64` and provides the `/var/run/tappd.sock` mount. Export `EXECUTION_RPC_URL` in your shell before starting the container. Compose passes it to Helios at runtime. The container exits with a configuration error if it is missing or empty. Keep the endpoint out of the Dockerfile, Compose file and repository.
 
 ```bash
-docker compose run --build --rm --service-ports helios \
-  /usr/local/bin/helios ethereum --execution-rpc "${EXECUTION_RPC_URL:?Set EXECUTION_RPC_URL}"
+docker compose run --build --rm --service-ports helios
+```
+
+## Extension preview
+
+The extension leaves the page’s wallet provider and browser event methods alone.
+The preview accepts contract calls with an explicit chain ID, sender, destination
+and calldata. It uses the supplied value, which defaults to zero. Native transfers
+and calls without an explicit chain are unsupported. Previewing does not send a
+transaction.
+
+With Node 26.15.1, pnpm 9.15.9 and Bun installed, run the following from the
+repository root. The production build refreshes `app/extension/dist/build`
+before checking the [frontend budget](bench/frontend.md).
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+bun run test
+pnpm --filter @onchain-clippy/extension run build
 ```
 
 ## 🛠️ Features

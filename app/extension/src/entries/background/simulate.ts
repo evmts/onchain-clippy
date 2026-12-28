@@ -69,7 +69,7 @@ export async function resolveSimulateArgs(address: string, chainId: number): Pro
 	}
 }
 
-export async function simulateTx(params: ContractParams<Abi, string>, chainId: any) {
+export async function simulateTx(params: ContractParams<Abi, string>, chainId: number) {
 	try {
 		validateChainId(chainId)
 
