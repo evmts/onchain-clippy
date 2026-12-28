@@ -424,6 +424,7 @@ test('an unknown call is never described as free of permissions', async () => {
 	const shop = await chain.deploy('Shop')
 	const plain = await run(tx(chain.me, chain.other, '0x', { value: '0x1' }))
 	assert.equal(plain.status, 'explained')
+	assert.match(plain.headline, /We saw no token permission when we ran this/)
 	const token = await chain.token()
 	await chain.mint(token, chain.me, 5n)
 	await chain.mine({ from: chain.me, to: token, data: encode(SELECTOR.approve, shop, 5n) })
@@ -716,4 +717,17 @@ test('a payer is found when the node refuses a long log search', async () => {
 	await chain.mint(token, chain.other, 1n)
 	const [grant] = (await explain(approve(token, MAX_UINT256), { provider })).grants
 	assert.deepEqual(steps(grant), { later: 100_000_000n, off: 0n })
+})
+
+test('an app that can take tokens now comes before Permit2, which needs one more signature', async () => {
+	const token = await chain.token()
+	await chain.mint(token, chain.me, 1000n)
+	const calls = [
+		{ to: token, data: encode(SELECTOR.approve, PERMIT2, MAX_UINT256) },
+		{ to: PERMIT2, data: encode(SELECTOR.permit2Approve, token, chain.app, MAX_UINT160, 9_999_999_999n) },
+	]
+	const report = await run({ method: 'wallet_sendCalls', params: [{ from: chain.me, chainId: '0x7a69', calls }] })
+	assert.equal(report.grants[0].spender, chain.app)
+	assert.equal(steps(report.grants[0]).now, 1000n)
+	assert.match(report.headline, /^0x.* can take all your COIN.* 1 more permission below/)
 })

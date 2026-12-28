@@ -18,8 +18,8 @@
 			"account": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
 			"chainId": 1,
 			"block": {
-				"number": "n:26730499",
-				"time": "n:1798481171"
+				"number": "n:26730532",
+				"time": "n:1798481567"
 			},
 			"grants": [
 				{
@@ -38,7 +38,7 @@
 						"address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
 						"symbol": "USDC",
 						"decimals": 6,
-						"supply": "n:46762063769128137",
+						"supply": "n:46754649134473804",
 						"before": "n:1343599631",
 						"after": "n:1343599631",
 						"readable": true
@@ -49,7 +49,7 @@
 					"steps": [
 						{
 							"id": "now",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": true,
 							"accepted": true,
 							"had": "n:1343599631",
@@ -60,7 +60,7 @@
 						},
 						{
 							"id": "later",
-							"at": "n:1830017171",
+							"at": "n:1830017567",
 							"ok": true,
 							"accepted": true,
 							"had": "n:1343599631",
@@ -72,7 +72,7 @@
 						},
 						{
 							"id": "off",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": false,
 							"accepted": false,
 							"had": "n:1343599631",
@@ -126,7 +126,7 @@
 			"headline": "0x66a9…a8af can take all your USDC, now and whenever more arrives.",
 			"limits": [
 				"The replay shows what this address could do, not what it plans to do.",
-				"It ran after block 26730499. Balances and contract rules can change after that."
+				"It ran after block 26730532. Balances and contract rules can change after that."
 			]
 		}
 	},
@@ -149,8 +149,8 @@
 			"account": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
 			"chainId": 1,
 			"block": {
-				"number": "n:26730499",
-				"time": "n:1798481171"
+				"number": "n:26730532",
+				"time": "n:1798481567"
 			},
 			"grants": [
 				{
@@ -169,7 +169,7 @@
 						"address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
 						"symbol": "USDC",
 						"decimals": 6,
-						"supply": "n:46762063769128137",
+						"supply": "n:46754649134473804",
 						"before": "n:1343599631",
 						"after": "n:1343599631",
 						"readable": true
@@ -180,7 +180,7 @@
 					"steps": [
 						{
 							"id": "now",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": true,
 							"accepted": true,
 							"had": "n:1343599631",
@@ -191,7 +191,7 @@
 						},
 						{
 							"id": "later",
-							"at": "n:1830017171",
+							"at": "n:1830017567",
 							"ok": false,
 							"accepted": false,
 							"had": "n:1343599631",
@@ -203,7 +203,7 @@
 						},
 						{
 							"id": "off",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": false,
 							"accepted": false,
 							"had": "n:1343599631",
@@ -257,7 +257,7 @@
 			"headline": "0x66a9…a8af can take up to 100 USDC in total, with no end date.",
 			"limits": [
 				"The replay shows what this address could do, not what it plans to do.",
-				"It ran after block 26730499. Balances and contract rules can change after that."
+				"It ran after block 26730532. Balances and contract rules can change after that."
 			]
 		}
 	},
@@ -266,7 +266,7 @@
 			"method": "eth_signTypedData_v4",
 			"params": [
 				"0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
-				"{\"types\":{\"Permit\":[{\"type\":\"address\",\"name\":\"owner\"},{\"type\":\"address\",\"name\":\"spender\"},{\"type\":\"uint256\",\"name\":\"value\"},{\"type\":\"uint256\",\"name\":\"nonce\"},{\"type\":\"uint256\",\"name\":\"deadline\"}]},\"primaryType\":\"Permit\",\"domain\":{\"name\":\"USD Coin\",\"version\":\"2\",\"chainId\":1,\"verifyingContract\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\"},\"message\":{\"owner\":\"0xdfd5293d8e347dfe59e90efd55b2956a1343963d\",\"spender\":\"0x9e5b1c3f8a7d42e6b0c4d5a1f3e8b7c6d2a49051\",\"value\":\"115792089237316195423570985008687907853269984665640564039457584007913129639935\",\"nonce\":\"0\",\"deadline\":\"1801073162\"}}"
+				"{\"types\":{\"Permit\":[{\"type\":\"address\",\"name\":\"owner\"},{\"type\":\"address\",\"name\":\"spender\"},{\"type\":\"uint256\",\"name\":\"value\"},{\"type\":\"uint256\",\"name\":\"nonce\"},{\"type\":\"uint256\",\"name\":\"deadline\"}]},\"primaryType\":\"Permit\",\"domain\":{\"name\":\"USD Coin\",\"version\":\"2\",\"chainId\":1,\"verifyingContract\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\"},\"message\":{\"owner\":\"0xdfd5293d8e347dfe59e90efd55b2956a1343963d\",\"spender\":\"0x9e5b1c3f8a7d42e6b0c4d5a1f3e8b7c6d2a49051\",\"value\":\"115792089237316195423570985008687907853269984665640564039457584007913129639935\",\"nonce\":\"0\",\"deadline\":\"1801073568\"}}"
 			]
 		},
 		"report": {
@@ -275,8 +275,8 @@
 			"account": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
 			"chainId": 1,
 			"block": {
-				"number": "n:26730499",
-				"time": "n:1798481171"
+				"number": "n:26730532",
+				"time": "n:1798481567"
 			},
 			"grants": [
 				{
@@ -295,7 +295,7 @@
 						"address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
 						"symbol": "USDC",
 						"decimals": 6,
-						"supply": "n:46762063769128137",
+						"supply": "n:46754649134473804",
 						"before": "n:1343599631",
 						"after": "n:1343599631",
 						"readable": true
@@ -306,7 +306,7 @@
 					"steps": [
 						{
 							"id": "now",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": true,
 							"accepted": true,
 							"had": "n:1343599631",
@@ -317,7 +317,7 @@
 						},
 						{
 							"id": "later",
-							"at": "n:1830017171",
+							"at": "n:1830017567",
 							"ok": true,
 							"accepted": true,
 							"had": "n:1343599631",
@@ -329,7 +329,7 @@
 						},
 						{
 							"id": "late",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": true,
 							"accepted": true,
 							"had": "n:1343599631",
@@ -340,7 +340,7 @@
 						},
 						{
 							"id": "off",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": false,
 							"accepted": false,
 							"had": "n:1343599631",
@@ -377,7 +377,7 @@
 					"notes": [
 						"0x9e5b…9051 looks like an ordinary wallet, not a contract. Whoever holds its key decides. Apps normally ask for permission from a contract."
 					],
-					"offText": "Your signature can be submitted until 27 January 2027 at 18:06 UTC. Setting the limit to zero does not cancel an unused signature. Send this after it is used. Only another permit for this token, signed and submitted by you, cancels it sooner."
+					"offText": "Your signature can be submitted until 27 January 2027 at 18:12 UTC. Setting the limit to zero does not cancel an unused signature. Send this after it is used. Only another permit for this token, signed and submitted by you, cancels it sooner."
 				}
 			],
 			"moves": [],
@@ -385,7 +385,7 @@
 			"delegates": [],
 			"signature": {
 				"type": "eip2612",
-				"deadline": "n:1801073162",
+				"deadline": "n:1801073568",
 				"witness": false,
 				"usable": "ready"
 			},
@@ -400,7 +400,7 @@
 			"limits": [
 				"Signing is enough. The other side submits it, so you will not see a transaction of your own.",
 				"The replay shows what this address could do, not what it plans to do.",
-				"It ran after block 26730499. Balances and contract rules can change after that."
+				"It ran after block 26730532. Balances and contract rules can change after that."
 			]
 		}
 	},
@@ -409,7 +409,7 @@
 			"method": "eth_signTypedData_v4",
 			"params": [
 				"0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
-				"{\"types\":{\"PermitSingle\":[{\"type\":\"PermitDetails\",\"name\":\"details\"},{\"type\":\"address\",\"name\":\"spender\"},{\"type\":\"uint256\",\"name\":\"sigDeadline\"}],\"PermitDetails\":[{\"type\":\"address\",\"name\":\"token\"},{\"type\":\"uint160\",\"name\":\"amount\"},{\"type\":\"uint48\",\"name\":\"expiration\"},{\"type\":\"uint48\",\"name\":\"nonce\"}]},\"primaryType\":\"PermitSingle\",\"domain\":{\"name\":\"Permit2\",\"chainId\":1,\"verifyingContract\":\"0x000000000022d473030f116ddee9f6b43ac78ba3\"},\"message\":{\"details\":{\"token\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"amount\":\"1461501637330902918203684832716283019655932542975\",\"expiration\":\"1801073162\",\"nonce\":\"0\"},\"spender\":\"0x66a9893cc07d91d95644aedd05d03f95e1dba8af\",\"sigDeadline\":\"1798482962\"}}"
+				"{\"types\":{\"PermitSingle\":[{\"type\":\"PermitDetails\",\"name\":\"details\"},{\"type\":\"address\",\"name\":\"spender\"},{\"type\":\"uint256\",\"name\":\"sigDeadline\"}],\"PermitDetails\":[{\"type\":\"address\",\"name\":\"token\"},{\"type\":\"uint160\",\"name\":\"amount\"},{\"type\":\"uint48\",\"name\":\"expiration\"},{\"type\":\"uint48\",\"name\":\"nonce\"}]},\"primaryType\":\"PermitSingle\",\"domain\":{\"name\":\"Permit2\",\"chainId\":1,\"verifyingContract\":\"0x000000000022d473030f116ddee9f6b43ac78ba3\"},\"message\":{\"details\":{\"token\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"amount\":\"1461501637330902918203684832716283019655932542975\",\"expiration\":\"1801073568\",\"nonce\":\"0\"},\"spender\":\"0x66a9893cc07d91d95644aedd05d03f95e1dba8af\",\"sigDeadline\":\"1798483368\"}}"
 			]
 		},
 		"report": {
@@ -418,8 +418,8 @@
 			"account": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
 			"chainId": 1,
 			"block": {
-				"number": "n:26730499",
-				"time": "n:1798481171"
+				"number": "n:26730532",
+				"time": "n:1798481567"
 			},
 			"grants": [
 				{
@@ -427,12 +427,12 @@
 					"token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
 					"spender": "0x66a9893cc07d91d95644aedd05d03f95e1dba8af",
 					"amount": "n:1461501637330902918203684832716283019655932542975",
-					"expiration": "n:1801073162",
+					"expiration": "n:1801073568",
 					"nonce": "n:0",
 					"before": "n:0",
 					"beforeExpires": "n:0",
 					"after": "n:1461501637330902918203684832716283019655932542975",
-					"expires": "n:1801073162",
+					"expires": "n:1801073568",
 					"closed": true,
 					"unread": false,
 					"stored": "n:0",
@@ -441,7 +441,7 @@
 						"address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
 						"symbol": "USDC",
 						"decimals": 6,
-						"supply": "n:46762063769128137",
+						"supply": "n:46754649134473804",
 						"before": "n:1343599631",
 						"after": "n:1343599631",
 						"readable": true
@@ -452,7 +452,7 @@
 					"steps": [
 						{
 							"id": "now",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": false,
 							"accepted": false,
 							"had": "n:1343599631",
@@ -463,7 +463,7 @@
 						},
 						{
 							"id": "woken",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": true,
 							"accepted": true,
 							"had": "n:1343599631",
@@ -474,7 +474,7 @@
 						},
 						{
 							"id": "ended",
-							"at": "n:1801073163",
+							"at": "n:1801073569",
 							"ok": false,
 							"accepted": false,
 							"had": "n:1343599631",
@@ -485,7 +485,7 @@
 						},
 						{
 							"id": "off",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": false,
 							"accepted": false,
 							"had": "n:1343599631",
@@ -534,7 +534,7 @@
 						}
 					],
 					"canLimit": true,
-					"meaning": "0x66a9…a8af can take all your USDC until 27 January 2027 at 18:06 UTC as soon as you approve Permit2 for it.",
+					"meaning": "0x66a9…a8af can take all your USDC until 27 January 2027 at 18:12 UTC as soon as you approve Permit2 for it.",
 					"notes": [
 						"0x66a9…a8af is a contract.",
 						"You have not approved Permit2 for USDC, so nothing can be taken yet. If you approve it later for any app, this permission starts working too."
@@ -547,7 +547,7 @@
 			"delegates": [],
 			"signature": {
 				"type": "permit2",
-				"deadline": "n:1798482962",
+				"deadline": "n:1798483368",
 				"witness": false,
 				"usable": "ready"
 			},
@@ -558,11 +558,11 @@
 			"accountKind": "account",
 			"partial": false,
 			"assumedChain": false,
-			"headline": "0x66a9…a8af can take all your USDC until 27 January 2027 at 18:06 UTC as soon as you approve Permit2 for it.",
+			"headline": "0x66a9…a8af can take all your USDC until 27 January 2027 at 18:12 UTC as soon as you approve Permit2 for it.",
 			"limits": [
 				"Signing is enough. The other side submits it, so you will not see a transaction of your own.",
 				"The replay shows what this address could do, not what it plans to do.",
-				"It ran after block 26730499. Balances and contract rules can change after that."
+				"It ran after block 26730532. Balances and contract rules can change after that."
 			]
 		}
 	},
@@ -585,8 +585,8 @@
 			"account": "0xdbfd76af2157dc15ee4e57f3f942bb45ba84af24",
 			"chainId": 1,
 			"block": {
-				"number": "n:26730499",
-				"time": "n:1798481171"
+				"number": "n:26730532",
+				"time": "n:1798481567"
 			},
 			"grants": [
 				{
@@ -616,7 +616,7 @@
 					"steps": [
 						{
 							"id": "now",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": true,
 							"taken": "n:1",
 							"tokenId": "n:4705",
@@ -626,7 +626,7 @@
 						},
 						{
 							"id": "later",
-							"at": "n:1830017171",
+							"at": "n:1830017567",
 							"ok": true,
 							"taken": "n:1",
 							"tokenId": "n:4705",
@@ -636,7 +636,7 @@
 						},
 						{
 							"id": "off",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": false,
 							"taken": "n:0",
 							"tokenId": "n:4705",
@@ -690,7 +690,7 @@
 			"headline": "0x9e5b…9051 can take every BAYC NFT you own, now and any you get later.",
 			"limits": [
 				"The replay shows what this address could do, not what it plans to do.",
-				"It ran after block 26730499. Balances and contract rules can change after that."
+				"It ran after block 26730532. Balances and contract rules can change after that."
 			]
 		}
 	},
@@ -713,8 +713,8 @@
 			"account": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
 			"chainId": 1,
 			"block": {
-				"number": "n:26730499",
-				"time": "n:1798481171"
+				"number": "n:26730532",
+				"time": "n:1798481567"
 			},
 			"grants": [
 				{
@@ -733,7 +733,7 @@
 						"address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
 						"symbol": "USDC",
 						"decimals": 6,
-						"supply": "n:46762063769128137",
+						"supply": "n:46754649134473804",
 						"before": "n:1343599631",
 						"after": "n:1343599631",
 						"readable": true
@@ -744,7 +744,7 @@
 					"steps": [
 						{
 							"id": "now",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": false,
 							"accepted": false,
 							"had": "n:1343599631",
@@ -755,7 +755,7 @@
 						},
 						{
 							"id": "signed",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": true,
 							"accepted": true,
 							"had": "n:1343599631",
@@ -766,7 +766,7 @@
 						},
 						{
 							"id": "off",
-							"at": "n:1798481171",
+							"at": "n:1798481567",
 							"ok": false,
 							"accepted": false,
 							"had": "n:1343599631",
@@ -821,7 +821,7 @@
 			"limits": [
 				"Permit2 permissions you signed in the past may start working again. We cannot list them.",
 				"The replay shows what this address could do, not what it plans to do.",
-				"It ran after block 26730499. Balances and contract rules can change after that."
+				"It ran after block 26730532. Balances and contract rules can change after that."
 			]
 		}
 	}

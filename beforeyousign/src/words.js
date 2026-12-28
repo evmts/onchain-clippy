@@ -279,7 +279,7 @@ export function describe(report) {
 			kind === 'message'
 				? (UNREAD[report.subject] ??
 					'This signs a message we do not read. Some sites accept a signed message as an order or a login.')
-				: `We can’t explain this signature. It is a “${report.subject.replace(/[^\w ]/g, '')}”, which may still move your tokens.`
+				: `We can’t explain this signature. It is called “${report.subject.replace(/[^\w ]/g, '')}” and may still move your tokens.`
 		limits.push('We ran nothing. No explanation is not a sign that this is fine.')
 	} else if (status === 'not-recognized') {
 		headline = 'We do not recognize this request. We ran it and saw no token permission, but it could hide one.'
@@ -294,7 +294,7 @@ export function describe(report) {
 			limits.push('Someone can keep it and use it then. Do not treat it as harmless.')
 	} else {
 		const active = grants.filter((grant) => grant.after > 0n)
-		headline = active[0]?.meaning ?? grants[0]?.meaning ?? 'We found no lasting token permission in this request.'
+		headline = active[0]?.meaning ?? grants[0]?.meaning ?? 'We saw no token permission when we ran this.'
 		if (active.length > 1) headline += ` ${active.length - 1} more permission${active.length > 2 ? 's' : ''} below.`
 		if (!active.length && !grants.length)
 			limits.push(

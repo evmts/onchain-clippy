@@ -73,10 +73,11 @@ export async function explain(input, { provider, account, chainId } = {}) {
 			signature ||
 			named.some((item) => item.token === grant.token && item.spender === grant.spender),
 	)
-	// Most to lose first: active, then no limit, then something to take today.
+	// Most to lose first: active, then no limit, then something to take today. Permit2 itself needs one more signature.
 	const order = (grant) => {
 		const asset = found.assets.get(grant.token)
 		if (!grant.after) return grant.unread ? 8 : 9
+		if (grant.standard === 'erc20' && grant.spender === PERMIT2) return asset.after > 0n ? 3 : 7
 		return (isUnlimited(grant, asset) ? 0 : 2) + (asset.after > 0n ? 0 : 4)
 	}
 	live.sort((a, b) => order(a) - order(b))

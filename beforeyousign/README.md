@@ -105,7 +105,7 @@ Anything else gets no explanation and exit code 3. If a request mixes a permissi
 - State can change after the pinned block. A token contract can also detect simulation or change its rules.
 - Permissions are found from known calls and standard events. A token with its own scheme can hide one.
 - We do not read the order attached to a Permit2 witness signature, or explain marketplace orders, account delegation (EIP-7702) or wallet permission requests (ERC-7715).
-- We list up to 24 permissions and run up to four, starting with the ones that can cost the most. One NFT stands in for a whole collection.
+- We list up to 24 permissions and run up to four. Unlimited ones that work now come first. One NFT stands in for a whole collection.
 - NFT collections that do not list their owners’ tokens are explained but not run.
 - The node sees your request. Without `--rpc` or `ETH_RPC_URL` that is a public node: dRPC for Ethereum, or PublicNode for Arbitrum, Base, BNB Chain and Polygon. Other chains need your own node. Optimism’s public nodes refused the simulation when we tried.
 
