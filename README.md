@@ -6,6 +6,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Twitter Follow](https://img.shields.io/twitter/follow/FUCORY?style=social)](https://twitter.com/FUCORY)
 
+> [!TIP]
+> **[BeforeYouSign](beforeyousign/README.md)** is the working part of this idea. Paste a token approval or permit and it runs what the permission allows: a withdrawal now, another one a year later, and one after you switch it off. It is one page or one command, with nothing to install.
+
 ## 🌟 What is this chaos?
 
 Imagine if Clippy:

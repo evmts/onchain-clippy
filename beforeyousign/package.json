@@ -1,0 +1,16 @@
+{
+	"name": "beforeyousign",
+	"version": "0.0.0",
+	"private": true,
+	"description": "See what a token permission allows, now and later, before you sign it.",
+	"license": "MIT",
+	"type": "module",
+	"exports": "./src/index.js",
+	"bin": "./src/cli.js",
+	"files": ["src"],
+	"engines": { "node": ">=22.18" },
+	"scripts": {
+		"build": "node page/build.js",
+		"test": "node --test \"test/*.mjs\""
+	}
+}

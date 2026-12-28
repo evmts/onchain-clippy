@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeforeYouSign</title>
+<meta name="description" content="See what a token permission allows, now and later, before you sign it.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f3fbf'/%3E%3Cpath d='M8 8l8 8m0-8l-8 8M6 24h20' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- style -->
+</head>
+<body>
+<header>
+	<a class="mark" href="#top" aria-label="BeforeYouSign"><svg viewBox="0 0 34 20" aria-hidden="true"><path d="M2 4l8 8m0-8l-8 8M1 18h32"/></svg>BeforeYouSign</a>
+	<a href="https://github.com/evmts/onchain-clippy/tree/main/beforeyousign">Docs and source</a>
+</header>
+<main id="top">
+	<h1>See what a token permission allows before you sign it.</h1>
+	<form id="form">
+		<label for="request">Paste what your wallet is asking you to sign</label>
+		<textarea id="request" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="problem"></textarea>
+		<p id="problem" class="problem" role="alert"></p>
+		<div class="row">
+			<button class="primary" id="go">Show what it allows</button>
+			<div class="examples"><span id="try">Or try one:</span><div id="examples" role="group" aria-labelledby="try"></div></div>
+		</div>
+		<details id="settings">
+			<summary><span id="where"></span></summary>
+			<div class="fields">
+				<label>Ethereum node<input id="node" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="A public node for the request’s chain"></label>
+				<label>Account that will sign<input id="account" spellcheck="false" autocomplete="off" placeholder="0x… if the request does not say"></label>
+			</div>
+			<p>The node runs the request without sending it, and it can see the request. Use your own node to keep it private.</p>
+		</details>
+	</form>
+	<section id="result" aria-labelledby="headline"></section>
+	<p id="status" role="status" class="hidden"></p>
+</main>
+<!-- script -->
+</body>
+</html>

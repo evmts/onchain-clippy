@@ -18,7 +18,10 @@
 			"bundler/**/*",
 			".vscode",
 			".changeset",
-			"cli"
+			"cli",
+			"beforeyousign/beforeyousign.html",
+			"beforeyousign/page/recorded.json",
+			"beforeyousign/test/lib/*.json"
 		]
 	},
 	"formatter": {

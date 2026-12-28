@@ -1,0 +1,673 @@
+{
+	"unlimited": {
+		"request": {
+			"method": "eth_sendTransaction",
+			"params": [
+				{
+					"from": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+					"to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+					"value": "0x0",
+					"data": "0x095ea7b300000000000000000000000066a9893cc07d91d95644aedd05d03f95e1dba8afffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+					"chainId": "0x1"
+				}
+			]
+		},
+		"report": {
+			"version": 1,
+			"kind": "transaction",
+			"account": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+			"chainId": 1,
+			"block": {
+				"number": "n:26730341",
+				"time": "n:1798479251"
+			},
+			"grants": [
+				{
+					"standard": "erc20",
+					"token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+					"spender": "0x66a9893cc07d91d95644aedd05d03f95e1dba8af",
+					"before": "n:0",
+					"after": "n:115792089237316195423570985008687907853269984665640564039457584007913129639935",
+					"expires": null,
+					"closed": false,
+					"unread": false,
+					"gateway": false,
+					"asset": {
+						"address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+						"symbol": "USDC",
+						"decimals": 6,
+						"supply": "n:46766638398344999",
+						"before": "n:1343599631",
+						"after": "n:1343599631"
+					},
+					"spenderKind": "contract",
+					"change": "new",
+					"unlimited": true,
+					"steps": [
+						{
+							"id": "now",
+							"at": "n:1798479251",
+							"ok": true,
+							"had": "n:1343599631",
+							"taken": "n:1343599631",
+							"reason": null,
+							"title": "Right after you sign",
+							"result": "0x66a9…a8af took 1,343.59 USDC."
+						},
+						{
+							"id": "later",
+							"at": "n:1830015251",
+							"ok": true,
+							"had": "n:1343599631",
+							"taken": "n:1343599631",
+							"reason": null,
+							"payment": "n:1343599631",
+							"title": "28 December 2027. You receive 1,343.59 USDC",
+							"result": "0x66a9…a8af took 1,343.59 USDC."
+						},
+						{
+							"id": "off",
+							"at": "n:1798479251",
+							"ok": false,
+							"had": "n:1343599631",
+							"taken": "n:0",
+							"reason": "ERC20: transfer amount exceeds allowance",
+							"switched": true,
+							"title": "If you switch it off first",
+							"result": "Refused. Nothing was taken."
+						}
+					],
+					"skipped": false,
+					"off": [
+						{
+							"method": "eth_sendTransaction",
+							"params": [
+								{
+									"from": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+									"to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+									"data": "0x095ea7b300000000000000000000000066a9893cc07d91d95644aedd05d03f95e1dba8af0000000000000000000000000000000000000000000000000000000000000000",
+									"value": "0x0",
+									"chainId": "0x1"
+								}
+							]
+						}
+					],
+					"canLimit": true,
+					"meaning": "0x66a9…a8af can take all your USDC, now and whenever more arrives.",
+					"notes": [
+						"0x66a9…a8af is a contract."
+					],
+					"offText": "Send this any time to end the permission."
+				}
+			],
+			"moves": [],
+			"value": "n:0",
+			"delegates": [],
+			"signature": null,
+			"status": "explained",
+			"failure": null,
+			"headline": "0x66a9…a8af can take all your USDC, now and whenever more arrives.",
+			"limits": [
+				"The replay shows what this address could do, not what it plans to do.",
+				"It ran after block 26730341. Balances and contract rules can change after that."
+			]
+		}
+	},
+	"limited": {
+		"request": {
+			"method": "eth_sendTransaction",
+			"params": [
+				{
+					"from": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+					"to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+					"value": "0x0",
+					"data": "0x095ea7b300000000000000000000000066a9893cc07d91d95644aedd05d03f95e1dba8af0000000000000000000000000000000000000000000000000000000005f5e100",
+					"chainId": "0x1"
+				}
+			]
+		},
+		"report": {
+			"version": 1,
+			"kind": "transaction",
+			"account": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+			"chainId": 1,
+			"block": {
+				"number": "n:26730341",
+				"time": "n:1798479251"
+			},
+			"grants": [
+				{
+					"standard": "erc20",
+					"token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+					"spender": "0x66a9893cc07d91d95644aedd05d03f95e1dba8af",
+					"before": "n:0",
+					"after": "n:100000000",
+					"expires": null,
+					"closed": false,
+					"unread": false,
+					"gateway": false,
+					"asset": {
+						"address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+						"symbol": "USDC",
+						"decimals": 6,
+						"supply": "n:46766638398344999",
+						"before": "n:1343599631",
+						"after": "n:1343599631"
+					},
+					"spenderKind": "contract",
+					"change": "new",
+					"unlimited": false,
+					"steps": [
+						{
+							"id": "now",
+							"at": "n:1798479251",
+							"ok": true,
+							"had": "n:1343599631",
+							"taken": "n:100000000",
+							"reason": null,
+							"title": "Right after you sign",
+							"result": "0x66a9…a8af took 100 USDC."
+						},
+						{
+							"id": "later",
+							"at": "n:1830015251",
+							"ok": false,
+							"had": "n:1343599631",
+							"taken": "n:0",
+							"reason": "ERC20: transfer amount exceeds allowance",
+							"payment": "n:100000000",
+							"title": "28 December 2027. You receive 100 USDC",
+							"result": "Refused. The contract said “ERC20: transfer amount exceeds allowance”. The permission was used up."
+						},
+						{
+							"id": "off",
+							"at": "n:1798479251",
+							"ok": false,
+							"had": "n:1343599631",
+							"taken": "n:0",
+							"reason": "ERC20: transfer amount exceeds allowance",
+							"switched": true,
+							"title": "If you switch it off first",
+							"result": "Refused. Nothing was taken."
+						}
+					],
+					"skipped": false,
+					"off": [
+						{
+							"method": "eth_sendTransaction",
+							"params": [
+								{
+									"from": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+									"to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+									"data": "0x095ea7b300000000000000000000000066a9893cc07d91d95644aedd05d03f95e1dba8af0000000000000000000000000000000000000000000000000000000000000000",
+									"value": "0x0",
+									"chainId": "0x1"
+								}
+							]
+						}
+					],
+					"canLimit": true,
+					"meaning": "0x66a9…a8af can take up to 100 USDC in total, with no end date.",
+					"notes": [
+						"0x66a9…a8af is a contract."
+					],
+					"offText": "Send this any time to end the permission."
+				}
+			],
+			"moves": [],
+			"value": "n:0",
+			"delegates": [],
+			"signature": null,
+			"status": "explained",
+			"failure": null,
+			"headline": "0x66a9…a8af can take up to 100 USDC in total, with no end date.",
+			"limits": [
+				"The replay shows what this address could do, not what it plans to do.",
+				"It ran after block 26730341. Balances and contract rules can change after that."
+			]
+		}
+	},
+	"permit": {
+		"request": {
+			"method": "eth_signTypedData_v4",
+			"params": [
+				"0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+				"{\"types\":{\"Permit\":[{\"type\":\"address\",\"name\":\"owner\"},{\"type\":\"address\",\"name\":\"spender\"},{\"type\":\"uint256\",\"name\":\"value\"},{\"type\":\"uint256\",\"name\":\"nonce\"},{\"type\":\"uint256\",\"name\":\"deadline\"}]},\"primaryType\":\"Permit\",\"domain\":{\"name\":\"USD Coin\",\"version\":\"2\",\"chainId\":1,\"verifyingContract\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\"},\"message\":{\"owner\":\"0xdfd5293d8e347dfe59e90efd55b2956a1343963d\",\"spender\":\"0x9e5b1c3f8a7d42e6b0c4d5a1f3e8b7c6d2a49051\",\"value\":\"115792089237316195423570985008687907853269984665640564039457584007913129639935\",\"nonce\":\"0\",\"deadline\":\"1801071244\"}}"
+			]
+		},
+		"report": {
+			"version": 1,
+			"kind": "signature",
+			"account": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+			"chainId": 1,
+			"block": {
+				"number": "n:26730341",
+				"time": "n:1798479251"
+			},
+			"grants": [
+				{
+					"standard": "erc20",
+					"token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+					"spender": "0x9e5b1c3f8a7d42e6b0c4d5a1f3e8b7c6d2a49051",
+					"amount": "n:115792089237316195423570985008687907853269984665640564039457584007913129639935",
+					"before": "n:0",
+					"after": "n:115792089237316195423570985008687907853269984665640564039457584007913129639935",
+					"expires": null,
+					"closed": false,
+					"unread": false,
+					"gateway": false,
+					"asset": {
+						"address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+						"symbol": "USDC",
+						"decimals": 6,
+						"supply": "n:46766638398344999",
+						"before": "n:1343599631",
+						"after": "n:1343599631"
+					},
+					"spenderKind": "account",
+					"change": "new",
+					"unlimited": true,
+					"steps": [
+						{
+							"id": "now",
+							"at": "n:1798479251",
+							"ok": true,
+							"had": "n:1343599631",
+							"taken": "n:1343599631",
+							"reason": null,
+							"title": "Right after you sign",
+							"result": "0x9e5b…9051 took 1,343.59 USDC."
+						},
+						{
+							"id": "later",
+							"at": "n:1830015251",
+							"ok": true,
+							"had": "n:1343599631",
+							"taken": "n:1343599631",
+							"reason": null,
+							"payment": "n:1343599631",
+							"title": "28 December 2027. You receive 1,343.59 USDC",
+							"result": "0x9e5b…9051 took 1,343.59 USDC."
+						},
+						{
+							"id": "late",
+							"at": "n:1798479251",
+							"ok": true,
+							"had": "n:1343599631",
+							"taken": "n:1343599631",
+							"reason": null,
+							"title": "You switch it off before the signature is used",
+							"result": "They used it anyway. 0x9e5b…9051 took 1,343.59 USDC."
+						},
+						{
+							"id": "off",
+							"at": "n:1798479251",
+							"ok": false,
+							"had": "n:1343599631",
+							"taken": "n:0",
+							"reason": "ERC20: transfer amount exceeds allowance",
+							"switched": true,
+							"title": "You switch it off after it is used",
+							"result": "Refused. Nothing was taken."
+						}
+					],
+					"skipped": false,
+					"off": [
+						{
+							"method": "eth_sendTransaction",
+							"params": [
+								{
+									"from": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+									"to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+									"data": "0x095ea7b30000000000000000000000009e5b1c3f8a7d42e6b0c4d5a1f3e8b7c6d2a490510000000000000000000000000000000000000000000000000000000000000000",
+									"value": "0x0",
+									"chainId": "0x1"
+								}
+							]
+						}
+					],
+					"canLimit": true,
+					"meaning": "0x9e5b…9051 can take all your USDC, now and whenever more arrives.",
+					"notes": [
+						"0x9e5b…9051 has no code. Whoever holds its key decides. Apps normally ask for permission from a contract."
+					],
+					"offText": "Your signature can be submitted until 27 January 2027 at 17:34 UTC. Setting the limit to zero does not cancel an unused signature. Send this after it is used. To cancel it sooner, submit a different permit for this token yourself."
+				}
+			],
+			"moves": [],
+			"value": "n:0",
+			"delegates": [],
+			"signature": {
+				"type": "eip2612",
+				"deadline": "n:1801071244",
+				"witness": false,
+				"usable": "ready"
+			},
+			"status": "explained",
+			"failure": null,
+			"headline": "0x9e5b…9051 can take all your USDC, now and whenever more arrives.",
+			"limits": [
+				"Signing is enough. The other side submits it, so you will not see a transaction of your own.",
+				"The replay shows what this address could do, not what it plans to do.",
+				"It ran after block 26730341. Balances and contract rules can change after that."
+			]
+		}
+	},
+	"permit2": {
+		"request": {
+			"method": "eth_signTypedData_v4",
+			"params": [
+				"0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+				"{\"types\":{\"PermitSingle\":[{\"type\":\"PermitDetails\",\"name\":\"details\"},{\"type\":\"address\",\"name\":\"spender\"},{\"type\":\"uint256\",\"name\":\"sigDeadline\"}],\"PermitDetails\":[{\"type\":\"address\",\"name\":\"token\"},{\"type\":\"uint160\",\"name\":\"amount\"},{\"type\":\"uint48\",\"name\":\"expiration\"},{\"type\":\"uint48\",\"name\":\"nonce\"}]},\"primaryType\":\"PermitSingle\",\"domain\":{\"name\":\"Permit2\",\"chainId\":1,\"verifyingContract\":\"0x000000000022d473030f116ddee9f6b43ac78ba3\"},\"message\":{\"details\":{\"token\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"amount\":\"1461501637330902918203684832716283019655932542975\",\"expiration\":\"1801071244\",\"nonce\":\"0\"},\"spender\":\"0x66a9893cc07d91d95644aedd05d03f95e1dba8af\",\"sigDeadline\":\"1798481044\"}}"
+			]
+		},
+		"report": {
+			"version": 1,
+			"kind": "signature",
+			"account": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+			"chainId": 1,
+			"block": {
+				"number": "n:26730341",
+				"time": "n:1798479251"
+			},
+			"grants": [
+				{
+					"standard": "permit2",
+					"token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+					"spender": "0x66a9893cc07d91d95644aedd05d03f95e1dba8af",
+					"amount": "n:1461501637330902918203684832716283019655932542975",
+					"expiration": "n:1801071244",
+					"nonce": "n:0",
+					"before": "n:0",
+					"after": "n:1461501637330902918203684832716283019655932542975",
+					"expires": "n:1801071244",
+					"closed": true,
+					"unread": false,
+					"stored": "n:0",
+					"gateway": false,
+					"asset": {
+						"address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+						"symbol": "USDC",
+						"decimals": 6,
+						"supply": "n:46766638398344999",
+						"before": "n:1343599631",
+						"after": "n:1343599631"
+					},
+					"spenderKind": "contract",
+					"change": "new",
+					"unlimited": true,
+					"steps": [
+						{
+							"id": "now",
+							"at": "n:1798479251",
+							"ok": false,
+							"had": "n:1343599631",
+							"taken": "n:0",
+							"reason": "TRANSFER_FROM_FAILED",
+							"title": "Right after you sign",
+							"result": "Refused. Permit2 cannot move your USDC yet."
+						},
+						{
+							"id": "woken",
+							"at": "n:1798479251",
+							"ok": true,
+							"had": "n:1343599631",
+							"taken": "n:1343599631",
+							"reason": null,
+							"title": "Later you approve Permit2, for this or any other app",
+							"result": "0x66a9…a8af took 1,343.59 USDC."
+						},
+						{
+							"id": "ended",
+							"at": "n:1801071245",
+							"ok": false,
+							"had": "n:1343599631",
+							"taken": "n:0",
+							"reason": null,
+							"title": "One second after it ends",
+							"result": "Refused. The permission had ended."
+						},
+						{
+							"id": "off",
+							"at": "n:1798479251",
+							"ok": false,
+							"had": "n:1343599631",
+							"taken": "n:0",
+							"reason": null,
+							"switched": true,
+							"title": "If you switch it off first",
+							"result": "Refused. Nothing was taken."
+						}
+					],
+					"skipped": false,
+					"off": [
+						{
+							"method": "eth_sendTransaction",
+							"params": [
+								{
+									"from": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+									"to": "0x000000000022d473030f116ddee9f6b43ac78ba3",
+									"data": "0x65d9723c000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb4800000000000000000000000066a9893cc07d91d95644aedd05d03f95e1dba8af0000000000000000000000000000000000000000000000000000000000000001",
+									"value": "0x0",
+									"chainId": "0x1"
+								}
+							]
+						},
+						{
+							"method": "eth_sendTransaction",
+							"params": [
+								{
+									"from": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+									"to": "0x000000000022d473030f116ddee9f6b43ac78ba3",
+									"data": "0xcc53287f00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000001000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb4800000000000000000000000066a9893cc07d91d95644aedd05d03f95e1dba8af",
+									"value": "0x0",
+									"chainId": "0x1"
+								}
+							]
+						}
+					],
+					"canLimit": true,
+					"meaning": "0x66a9…a8af can take all your USDC until 27 January 2027 at 17:34 UTC as soon as you approve Permit2 for it.",
+					"notes": [
+						"0x66a9…a8af is a contract.",
+						"You have not approved Permit2 for USDC, so nothing can be taken yet. If you approve it later for any app, this permission starts working too."
+					],
+					"offText": "Send both. The first cancels the signature if nobody has used it yet. The second clears the limit if they have."
+				}
+			],
+			"moves": [],
+			"value": "n:0",
+			"delegates": [],
+			"signature": {
+				"type": "permit2",
+				"deadline": "n:1798481044",
+				"witness": false,
+				"usable": "ready"
+			},
+			"status": "explained",
+			"failure": null,
+			"headline": "0x66a9…a8af can take all your USDC until 27 January 2027 at 17:34 UTC as soon as you approve Permit2 for it.",
+			"limits": [
+				"Signing is enough. The other side submits it, so you will not see a transaction of your own.",
+				"The replay shows what this address could do, not what it plans to do.",
+				"It ran after block 26730341. Balances and contract rules can change after that."
+			]
+		}
+	},
+	"nfts": {
+		"request": {
+			"method": "eth_sendTransaction",
+			"params": [
+				{
+					"from": "0xdbfd76af2157dc15ee4e57f3f942bb45ba84af24",
+					"to": "0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d",
+					"value": "0x0",
+					"data": "0xa22cb4650000000000000000000000009e5b1c3f8a7d42e6b0c4d5a1f3e8b7c6d2a490510000000000000000000000000000000000000000000000000000000000000001",
+					"chainId": "0x1"
+				}
+			]
+		},
+		"report": {
+			"version": 1,
+			"kind": "transaction",
+			"account": "0xdbfd76af2157dc15ee4e57f3f942bb45ba84af24",
+			"chainId": 1,
+			"block": {
+				"number": "n:26730341",
+				"time": "n:1798479251"
+			},
+			"grants": [
+				{
+					"standard": "collection",
+					"token": "0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d",
+					"spender": "0x9e5b1c3f8a7d42e6b0c4d5a1f3e8b7c6d2a49051",
+					"before": "n:0",
+					"after": "n:1",
+					"expires": null,
+					"closed": false,
+					"unread": false,
+					"gateway": false,
+					"asset": {
+						"address": "0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d",
+						"symbol": "BAYC",
+						"decimals": null,
+						"supply": "n:10000",
+						"before": "n:9",
+						"after": "n:9"
+					},
+					"spenderKind": "account",
+					"change": "new",
+					"unlimited": true,
+					"steps": [
+						{
+							"id": "now",
+							"at": "n:1798479251",
+							"ok": true,
+							"taken": "n:1",
+							"tokenId": "n:4705",
+							"reason": null,
+							"title": "Right after you sign",
+							"result": "0x9e5b…9051 took BAYC #4705."
+						},
+						{
+							"id": "later",
+							"at": "n:1830015251",
+							"ok": true,
+							"taken": "n:1",
+							"tokenId": "n:4705",
+							"reason": null,
+							"title": "28 December 2027. You get #4705 back",
+							"result": "0x9e5b…9051 took BAYC #4705."
+						},
+						{
+							"id": "off",
+							"at": "n:1798479251",
+							"ok": false,
+							"taken": "n:0",
+							"tokenId": "n:4705",
+							"reason": "ERC721: transfer caller is not owner nor approved",
+							"switched": true,
+							"title": "If you switch it off first",
+							"result": "Refused. Nothing was taken."
+						}
+					],
+					"skipped": false,
+					"off": [
+						{
+							"method": "eth_sendTransaction",
+							"params": [
+								{
+									"from": "0xdbfd76af2157dc15ee4e57f3f942bb45ba84af24",
+									"to": "0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d",
+									"data": "0xa22cb4650000000000000000000000009e5b1c3f8a7d42e6b0c4d5a1f3e8b7c6d2a490510000000000000000000000000000000000000000000000000000000000000000",
+									"value": "0x0",
+									"chainId": "0x1"
+								}
+							]
+						}
+					],
+					"canLimit": false,
+					"meaning": "0x9e5b…9051 can take every BAYC NFT you own, now and any you get later.",
+					"notes": [
+						"0x9e5b…9051 has no code. Whoever holds its key decides. Apps normally ask for permission from a contract."
+					],
+					"offText": "Send this any time to end the permission."
+				}
+			],
+			"moves": [],
+			"value": "n:0",
+			"delegates": [],
+			"signature": null,
+			"status": "explained",
+			"failure": null,
+			"headline": "0x9e5b…9051 can take every BAYC NFT you own, now and any you get later.",
+			"limits": [
+				"The replay shows what this address could do, not what it plans to do.",
+				"It ran after block 26730341. Balances and contract rules can change after that."
+			]
+		}
+	},
+	"off": {
+		"request": {
+			"method": "eth_sendTransaction",
+			"params": [
+				{
+					"from": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+					"to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+					"value": "0x0",
+					"data": "0x095ea7b300000000000000000000000066a9893cc07d91d95644aedd05d03f95e1dba8af0000000000000000000000000000000000000000000000000000000000000000",
+					"chainId": "0x1"
+				}
+			]
+		},
+		"report": {
+			"version": 1,
+			"kind": "transaction",
+			"account": "0xdfd5293d8e347dfe59e90efd55b2956a1343963d",
+			"chainId": 1,
+			"block": {
+				"number": "n:26730341",
+				"time": "n:1798479251"
+			},
+			"grants": [
+				{
+					"standard": "erc20",
+					"token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+					"spender": "0x66a9893cc07d91d95644aedd05d03f95e1dba8af",
+					"before": "n:0",
+					"after": "n:0",
+					"expires": null,
+					"closed": false,
+					"unread": false,
+					"gateway": false,
+					"asset": {
+						"address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+						"symbol": "USDC",
+						"decimals": 6,
+						"supply": "n:46766638398344999",
+						"before": "n:1343599631",
+						"after": "n:1343599631"
+					},
+					"spenderKind": "contract",
+					"change": "none",
+					"unlimited": false,
+					"steps": [],
+					"skipped": false,
+					"off": [],
+					"canLimit": true,
+					"meaning": "0x66a9…a8af gets no permission to take your USDC.",
+					"notes": [],
+					"offText": null
+				}
+			],
+			"moves": [],
+			"value": "n:0",
+			"delegates": [],
+			"signature": null,
+			"status": "explained",
+			"failure": null,
+			"headline": "0x66a9…a8af gets no permission to take your USDC.",
+			"limits": []
+		}
+	}
+}

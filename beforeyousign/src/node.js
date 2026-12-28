@@ -1,0 +1,26 @@
+/** Public nodes that answered eth_simulateV1 from a browser on 28 December 2026. Your own node keeps the request private. */
+const PUBLIC = {
+	1: 'https://eth.drpc.org',
+	8453: 'https://base-rpc.publicnode.com',
+	42161: 'https://arb1.arbitrum.io/rpc',
+}
+export const publicNode = (chainId) => PUBLIC[chainId] ?? null
+
+/** A minimal EIP-1193 provider for an HTTP node. */
+export function http(url, { timeout = 20_000, fetch = globalThis.fetch } = {}) {
+	let id = 0
+	return {
+		async request({ method, params = [] }) {
+			const response = await fetch(url, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
+				signal: AbortSignal.timeout(timeout),
+			})
+			const body = await response.json().catch(() => null)
+			if (!body) throw new Error(`the node answered HTTP ${response.status}`)
+			if (body.error) throw new Error(body.error.message ?? 'the node returned an error')
+			return body.result
+		},
+	}
+}

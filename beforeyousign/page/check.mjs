@@ -1,0 +1,98 @@
+// Drives the built page in Chromium. Run: npm i --no-save playwright-core && node page/check.mjs
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { MAX_UINT256, SELECTOR, encode } from '../src/abi.js'
+import { startChain, tx } from '../test/lib/chain.mjs'
+
+const url = new URL('../beforeyousign.html', import.meta.url).href
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM })
+const chain = await startChain()
+const errors = []
+const check = async (name, body, options = {}) => {
+	const page = await browser.newPage(options)
+	page.on('pageerror', (error) => errors.push(`${name}: ${error.message}`))
+	page.on('console', (message) => message.type() === 'error' && errors.push(`${name}: ${message.text()}`))
+	const outside = []
+	page.on('request', (request) => /^https?:/.test(request.url()) && outside.push(request.url()))
+	await page.goto(url)
+	await body(page, outside)
+	await page.close()
+	console.log(`ok ${name}`)
+}
+const headline = (page) => page.locator('#headline')
+const paste = async (page, request, node = chain.url) => {
+	await page.locator('summary').click()
+	await page.getByLabel('Ethereum node').fill(node)
+	await page.locator('#request').fill(typeof request === 'string' ? request : JSON.stringify(request))
+	await page.getByRole('button', { name: 'Show what it allows' }).click()
+}
+try {
+	const token = await chain.token('<img src=x onerror=alert(1)>'.slice(0, 24))
+	await chain.mint(token, chain.me, 1_250_000_000n)
+	const request = tx(chain.me, token, encode(SELECTOR.approve, chain.app, MAX_UINT256))
+
+	await check('opens with a recorded result and contacts nobody', async (page, outside) => {
+		await headline(page).waitFor()
+		assert.match(await headline(page).textContent(), /can take all your USDC, now and whenever more arrives/)
+		assert.match(await page.locator('.source').textContent(), /Recorded at block/)
+		assert.equal(await page.locator('.replay li').count(), 3)
+		assert.deepEqual(outside, [])
+		assert.ok(!(await page.locator('#result').textContent()).includes('null'))
+	})
+	await check('every example shows a result', async (page, outside) => {
+		for (const button of await page.locator('#examples button').all()) {
+			await button.click()
+			assert.ok((await headline(page).textContent()).length > 20)
+			assert.equal(await button.getAttribute('aria-pressed'), 'true')
+		}
+		assert.deepEqual(outside, [])
+	})
+	await check('runs a pasted request, then a smaller one, then undoes it', async (page) => {
+		await paste(page, request)
+		await page.getByText('took 1,250').first().waitFor()
+		assert.equal(await page.locator('#result img').count(), 0, 'a token name is never markup')
+		await page.locator('#limit').fill('lots')
+		await page.getByRole('button', { name: 'Run with this limit' }).click()
+		assert.match(await page.locator('#limit-problem').textContent(), /Enter an amount such as 100/)
+		await page.locator('#limit').fill('25')
+		await page.locator('#limit').press('Enter')
+		await page.getByText('up to 25').first().waitFor()
+		assert.equal(await page.locator('.replay li').nth(1).getAttribute('data-taken'), 'false')
+		assert.equal(await page.locator('#limit').inputValue(), '25')
+		await page.getByRole('button', { name: 'Undo' }).click()
+		await page.getByText('now and whenever more arrives').first().waitFor()
+	})
+	await check('says what is missing and puts the cursor there', async (page) => {
+		const { from, ...rest } = request.params[0]
+		await paste(page, rest)
+		await page.getByText('Add the account that will sign').waitFor()
+		assert.equal(await page.evaluate(() => document.activeElement.id), 'account')
+		await page.keyboard.type(from)
+		await page.keyboard.press('Enter')
+		await page.getByText('took 1,250').first().waitFor()
+	})
+	await check('a failed node clears the old answer', async (page) => {
+		await headline(page).waitFor()
+		await paste(page, request, 'http://127.0.0.1:9')
+		await page.getByText('Nothing was explained').waitFor()
+		assert.equal(await page.locator('#result').textContent(), '')
+		errors.length = 0 // the browser logs the refused connection
+	})
+	await check(
+		'fits a small phone',
+		async (page) => {
+			await headline(page).waitFor()
+			assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= 320)
+		},
+		{ viewport: { width: 320, height: 640 } },
+	)
+	await check('a link opens an example', async (page) => {
+		await page.goto('about:blank')
+		await page.goto(`${url}#permit`)
+		await page.getByText('They used it anyway').waitFor()
+	})
+	assert.deepEqual(errors, [])
+} finally {
+	await browser.close()
+	chain.stop()
+}

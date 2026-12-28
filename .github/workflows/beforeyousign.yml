@@ -1,0 +1,37 @@
+name: BeforeYouSign
+
+on:
+  push:
+    branches:
+      - main
+    paths: ["beforeyousign/**", ".github/workflows/beforeyousign.yml"]
+  pull_request:
+    paths: ["beforeyousign/**", ".github/workflows/beforeyousign.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Decoder, replay, command line and page
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: beforeyousign
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: npm test
+      - name: The committed page and test contracts match their sources
+        run: |
+          npm install --no-save --ignore-scripts solc@0.8.30 playwright-core@1.57.0
+          node test/lib/compile.mjs --check
+          npm run build
+          git diff --exit-code beforeyousign.html
+      - name: Drive the page in Chrome
+        run: CHROMIUM="$(command -v google-chrome)" node page/check.mjs

@@ -1,4 +1,5 @@
 {
 	"README.md": ["test/getting-started.test.ts", "test/light-client-clean.test.ts"],
+	"beforeyousign/README.md": ["beforeyousign/test/cli.mjs", "beforeyousign/test/replay.mjs"],
 	"packages/light-client/docs/README.md": ["test/getting-started.test.ts", "test/light-client-clean.test.ts"]
 }
