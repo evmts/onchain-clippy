@@ -56,5 +56,5 @@ Several warning products ended or were absorbed: [Harpie](https://www.theblock.c
 **A−, against an A bar.** What it explains is ahead of every product above, it runs on real tokens, and it is one file. Three things hold it back:
 
 1. **Nobody outside the project has used it.** No study shows that the replay changes a decision. The test to run: show 20 people the same permit in their own wallet and here, then ask what the spender can do next month.
-2. **You have to paste.** The request should arrive from the wallet. The library accepts a wallet’s own provider, but no wallet uses it yet.
+2. **You have to paste.** The request should arrive from the wallet. The library works inside one, but no wallet uses it yet. A web page cannot borrow the wallet’s connection either: [MetaMask](https://github.com/MetaMask/metamask-extension/blob/main/app/scripts/controllers/permissions/specifications.ts) and [Rabby](https://github.com/RabbyHub/Rabby/blob/develop/src/constant/index.ts) list the methods a page may call, and `eth_simulateV1` is not on either list.
 3. **It does not know who the spender is.** It says whether an address is a contract, not whose.

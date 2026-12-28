@@ -47,17 +47,19 @@ node src/cli.js request.json --limit 100    # the same request, asking for less
 
 `--json` prints the full report. The exit code is 0 when the request was explained, 1 when it could not run, 2 for bad input, 3 when we do not understand the request and 4 when the contract would refuse it now.
 
-**In your wallet or app.** Pass any EIP-1193 provider whose node supports `eth_simulateV1`:
+**In your wallet or app.** Pass a node that supports `eth_simulateV1`, or any EIP-1193 provider connected to one:
 
 ```js
-import { explain, withLimit } from './beforeyousign/src/index.js'
+import { explain, http, withLimit } from './beforeyousign/src/index.js'
 
-const report = await explain(request, { provider: window.ethereum, account })
+const report = await explain(request, { provider: http('https://eth.drpc.org'), account })
 report.headline         // "0x66a9…a8af can take all your USDC, now and whenever more arrives."
 report.grants[0].steps  // each attempt, with the amount measured from your balance
 report.grants[0].off    // the requests that switch it off
 withLimit(request, 100_000_000n) // the same request, limited to 100 USDC
 ```
+
+MetaMask and Rabby do not pass `eth_simulateV1` through to web pages, so a page cannot use `window.ethereum` here.
 
 The package is not on npm yet.
 
