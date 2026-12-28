@@ -1,29 +1,40 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <title>Onchain Clippy</title>
   <meta charset="UTF-8">
   <style>
     body {
       width: 300px;
+      margin: 0;
       padding: 20px;
-      font-family: Arial, sans-serif;
-    }
-    .container {
-      text-align: center;
-    }
-    #clippy-message {
-      margin-top: 10px;
+      font: 14px/1.5 Arial, sans-serif;
       color: #333;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    p {
+      margin: 10px 0 16px;
+    }
+    a {
+      display: inline-block;
+      color: #1248a0;
+      font-weight: bold;
+      text-underline-offset: 3px;
+    }
+    a:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 4px;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h2>Onchain Clippy <span style="font-weight: normal;">📎✨</span></h2>
-    <div id="clippy-message">
-      Looks like you're trying to navigate Web3! Would you like some help?
-    </div>
-  </div>  <script type="module"  src="./popup.ts"></script>
+  <main>
+    <h1>Onchain Clippy <span aria-hidden="true">📎✨</span></h1>
+    <p><strong>Extension prototype.</strong> This popup doesn’t show transaction warnings or answer questions. You can set up the Helios light client separately with Docker Compose.</p>
+    <a href="https://github.com/evmts/onchain-clippy#-getting-started" target="_blank" rel="noopener noreferrer">Getting started with Helios (opens in a new tab)</a>
+  </main>
 </body>
 </html>
