@@ -221,6 +221,7 @@ test('tokens with their own rules', async (t) => {
 		const [grant] = (await run(approve(token, MAX_UINT256))).grants
 		assert.equal(steps(grant).now, 0n)
 		assert.equal(grant.asset.symbol, 'USDC', 'control characters are removed')
+		assert.doesNotMatch(grant.steps.map((step) => step.result).join(' '), /used up/, 'nothing was spent')
 	})
 	await t.test('a token that keeps a fee still shows the whole loss', async () => {
 		const token = await chain.deploy('FeeToken')
@@ -730,4 +731,15 @@ test('an app that can take tokens now comes before Permit2, which needs one more
 	assert.equal(report.grants[0].spender, chain.app)
 	assert.equal(steps(report.grants[0]).now, 1000n)
 	assert.match(report.headline, /^0x.* can take all your COIN.* 1 more permission below/)
+})
+
+test('a token that wants zero first says how to get past the refusal', async () => {
+	const token = await chain.deploy('StrictToken')
+	await chain.mine({ from: chain.me, to: token, data: encode(SELECTOR.approve, chain.app, 5n) })
+	const report = await run(approve(token, 7n))
+	assert.equal(report.status, 'would-fail')
+	assert.match(
+		report.grants[0].notes.join(' '),
+		/It can already take .* refuse a new limit until the old one is set to zero/,
+	)
 })

@@ -135,7 +135,11 @@ function stepText(step, grant, report) {
 			.replace(/,? \d\d:\d\d UTC$/, '')}`
 		const event =
 			step.payment !== undefined ? `You receive ${coins(grant, step.payment)}` : `You get #${step.tokenId} back`
-		return [`${when}. ${event}`, step.ok ? `${name} took ${took}.` : `${refused} The permission was used up.`]
+		const spent = grant.steps.some((item) => item.id === 'now' && item.taken >= grant.after)
+		return [
+			`${when}. ${event}`,
+			step.ok ? `${name} took ${took}.` : `${refused}${spent ? ' The permission was used up.' : ''}`,
+		]
 	}
 	if (step.id === 'ended')
 		return ['One second after it ends', step.ok ? `${name} still took ${took}.` : 'Refused. The permission had ended.']
@@ -169,6 +173,14 @@ function grantNotes(grant, report) {
 			`It can already take ${['item', 'collection'].includes(grant.standard) ? `your ${token(grant)} NFTs` : held}. That earlier permission still works.`,
 		)
 	}
+	if (
+		report.status === 'would-fail' &&
+		grant.standard === 'erc20' &&
+		grant.before > 0n &&
+		grant.asked > 0n &&
+		!grant.by
+	)
+		notes.push('Some tokens, such as USDT, refuse a new limit until the old one is set to zero.')
 	if (active && grant.change === 'extended')
 		notes.push(`It already had this limit until ${date(grant.beforeExpires)}. This makes it last longer.`)
 	if (active && grant.change === 'same') notes.push('It already has this permission.')
