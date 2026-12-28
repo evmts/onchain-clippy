@@ -42,9 +42,16 @@ contract Token {
     function multicall(bytes[] calldata calls) external { for (uint256 i; i < calls.length; i++) { (bool ok,) = address(this).delegatecall(calls[i]); require(ok); } }
 }
 
-// USDT: a nonzero limit must be set to zero first.
+// USDT: a nonzero limit must be set to zero first, and a refused transfer burns all the gas it was given.
 contract StrictToken is Token {
     constructor() Token("STRICT", 6) {}
+    function transferFrom(address from, address to, uint256 value) external override returns (bool) {
+        uint256 limit = allowance[from][msg.sender];
+        if (limit < value || balanceOf[from] < value) assembly { invalid() }
+        if (limit != type(uint256).max) allowance[from][msg.sender] = limit - value;
+        _move(from, to, value);
+        return true;
+    }
     function approve(address spender, uint256 value) public override returns (bool) {
         require(value == 0 || allowance[msg.sender][spender] == 0, "reset to zero first");
         return super.approve(spender, value);

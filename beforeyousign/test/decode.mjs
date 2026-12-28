@@ -129,6 +129,10 @@ test('a busy node is asked once more before giving up', async () => {
 		await http('http://node.test', { fetch: async () => answers.shift(), pause: 0 }).request({ method: 'eth_chainId' }),
 		'0x1',
 	)
+	// Some nodes say it with HTTP 200.
+	const polite = [{ error: { code: 15, message: 'Too Many Requests' } }, { result: '0x2' }]
+	const fetch = async () => Response.json(polite.shift())
+	assert.equal(await http('http://node.test', { fetch, pause: 0 }).request({ method: 'eth_chainId' }), '0x2')
 	await assert.rejects(
 		http('http://node.test', { fetch: async () => new Response('', { status: 503 }), pause: 0 }).request({
 			method: 'eth_chainId',

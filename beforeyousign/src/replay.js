@@ -18,6 +18,15 @@ export class NodeError extends Error {
 	name = 'NodeError'
 }
 
+/**
+ * Every call gets its own gas. Without a limit one call may use the whole block: USDT burns all it is given when it
+ * refuses a transfer, and nothing after that can run.
+ */
+const CALL_GAS = 3_000_000n
+/** The request itself may be a large swap. This is the most one Ethereum transaction can use. */
+const REQUEST_GAS = 16_000_000n
+export const withGas = (calls) => calls.map((call) => ({ ...call, gas: REQUEST_GAS }))
+
 const hexed = (value) => `0x${BigInt(value).toString(16)}`
 
 export class Replay {
@@ -58,8 +67,9 @@ export class Replay {
 		const blockStateCalls = blocks.map(({ at = this.time, calls }) => ({
 			// Always explicit: anvil otherwise runs the block at second 1, where no permission has expired yet.
 			blockOverrides: { time: hexed(at) },
-			calls: calls.map(({ from = ZERO, to, data = '0x', value = 0n }) => ({
+			calls: calls.map(({ from = ZERO, to, data = '0x', value = 0n, gas = CALL_GAS }) => ({
 				from,
+				gas: hexed(gas),
 				...(to ? { to } : {}),
 				input: data,
 				value: hexed(value),
@@ -96,8 +106,11 @@ export class Replay {
 
 	/** Someone who recently received this token, to stand in for a future payment to an account that holds none. */
 	async findDonor(token, exclude) {
-		// About eight minutes on Ethereum. Faster chains need more blocks to find anyone.
-		const window = this.chainId === 1 ? 40n : 500n
+		// Busy tokens overflow a long search, and public nodes refuse old blocks. Look further only when nobody is near.
+		return (await this.recentHolder(token, exclude, 40n)) ?? this.recentHolder(token, exclude, 500n)
+	}
+
+	async recentHolder(token, exclude, window) {
 		const back = this.number > window ? this.number - window : 0n
 		const logs = await this.rpc('eth_getLogs', [
 			{ address: token, topics: [TOPIC.transfer], fromBlock: hexed(back), toBlock: this.block },
@@ -237,7 +250,8 @@ export async function survey(replay, account, effects, named) {
 		if (grant.spender === ZERO) return
 		const key = [grant.standard, grant.token, grant.spender, grant.tokenId ?? ''].join()
 		if (candidates.size >= MOST && !candidates.has(key)) more = true
-		else candidates.set(key, { ...grant, ...candidates.get(key) })
+		// The last call on a permission decides it.
+		else candidates.set(key, { ...candidates.get(key), ...grant })
 	}
 	const door = (token) => ({ to: token, data: encode(SELECTOR.allowance, account, PERMIT2) })
 	const contracts = [...new Set(named.filter((grant) => grant.standard === 'approve').map((grant) => grant.token))]

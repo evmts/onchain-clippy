@@ -661,3 +661,59 @@ test('the off request a person can type is the same call as the data', async () 
 		'invalidateUnorderedNonces',
 	])
 })
+
+test('the last call on a permission decides it', async () => {
+	const token = await chain.token()
+	await chain.mint(token, chain.me, 1000n)
+	const allow = (amount) => ({ to: token, data: encode(SELECTOR.approve, chain.app, amount) })
+	const batch = (...calls) =>
+		run({ method: 'wallet_sendCalls', params: [{ from: chain.me, chainId: '0x7a69', calls }] })
+	const undone = await batch(allow(MAX_UINT256), allow(0n))
+	assert.match(undone.headline, /gets no permission to take your COIN/)
+	assert.equal(undone.grants[0].unread, false)
+	const redone = await batch(allow(0n), allow(5n), allow(7n))
+	assert.match(redone.headline, /up to 0.000007 COIN/)
+})
+
+test('a token that burns all its gas when it refuses does not stop the replay', async () => {
+	const token = await chain.deploy('StrictToken')
+	await chain.mint(token, chain.me, 1000n)
+	// Mainnet nodes share one block of gas between calls that set no limit. anvil does not, so act it out: once a call
+	// without a limit burns everything, the next one cannot start. This is what dRPC answered for the real USDT.
+	const provider = {
+		async request(args) {
+			const result = await chain.provider.request(args)
+			if (args.method !== 'eth_simulateV1') return result
+			const asked = args.params[0].blockStateCalls
+			result.slice(-asked.length).forEach((block, at) =>
+				block.calls.forEach((call, index) => {
+					const greedy = !asked[at].calls[index].gas && call.status === '0x0' && BigInt(call.gasUsed) > 10_000_000n
+					if (greedy && index < block.calls.length - 1) throw new Error('intrinsic gas too low')
+				}),
+			)
+			return result
+		},
+	}
+	const [grant] = (await explain(approve(token, 600n), { provider })).grants
+	assert.deepEqual(steps(grant), { now: 600n, later: 0n, off: 0n })
+	const [all] = (await explain(approve(token, MAX_UINT256), { provider })).grants
+	assert.deepEqual(steps(all), { now: 1000n, later: 1000n, off: 0n })
+})
+
+test('a payer is found when the node refuses a long log search', async () => {
+	const token = await chain.token()
+	await chain.mint(token, chain.other, 500_000_000n)
+	const provider = {
+		request(args) {
+			const [range] = args.params ?? []
+			if (args.method === 'eth_getLogs' && BigInt(range.toBlock) - BigInt(range.fromBlock) > 40n)
+				throw new Error('Archive requests require a personal token')
+			return chain.provider.request(args)
+		},
+	}
+	// The search has to be longer than 40 blocks before the limit matters.
+	await chain.provider.request({ method: 'anvil_mine', params: ['0x3c'] })
+	await chain.mint(token, chain.other, 1n)
+	const [grant] = (await explain(approve(token, MAX_UINT256), { provider })).grants
+	assert.deepEqual(steps(grant), { later: 100_000_000n, off: 0n })
+})

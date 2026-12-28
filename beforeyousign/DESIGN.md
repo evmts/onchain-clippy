@@ -38,6 +38,8 @@ Several warning products ended or were absorbed: [Harpie](https://www.theblock.c
 
 **One simulation method, no dependency.** `eth_simulateV1` runs several blocks with changed times in one call. It worked on 28 December on dRPC, PublicNode, Reth’s public node and MEV Blocker for Ethereum, and on public Base and Arbitrum nodes. Optimism’s public node returned an error. The first plan was to run Tevm in the page. `tevm@1.0.0-rc.153` installs 689 MB and fails to import on Node 24, because `@evmts/zevm` 0.0.0 expects an `EOFContainer` export that `@ethereumjs/evm` 10.2.0 does not have. The default `npm install tevm` fails the same way. Any EIP-1193 provider can be the engine, so Tevm can serve this when that is fixed.
 
+**Give every call its own gas.** USDT burns all the gas it is given when it refuses a transfer. Nodes share one block of gas between calls that set no limit, so the first version failed on USDT. We then ran an unlimited approval of 20 widely used Ethereum tokens. Eighteen replayed in full. MKR and BNB had no recent transfer to borrow a payment from, and the report said so.
+
 **“Unlimited” means at least every token in existence.** UNI’s largest limit is 2^96−1 and USDC’s is 2^256−1. Comparing with total supply covers both.
 
 **Never say safe.** There is no green tick, no score and no brand list. Unknown requests are named and exit with their own code. A false alarm has a cost too: MetaMask users [report](https://github.com/MetaMask/metamask-extension/issues/32721) warnings that “make no sense”.

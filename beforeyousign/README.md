@@ -101,7 +101,7 @@ Anything else gets no explanation and exit code 3. If a request mixes a permissi
 - We do not read the order attached to a Permit2 witness signature, or explain marketplace orders, account delegation (EIP-7702) or wallet permission requests (ERC-7715).
 - We list up to 24 permissions and run up to four, starting with the ones that can cost the most. One NFT stands in for a whole collection.
 - NFT collections that do not list their owners’ tokens are explained but not run.
-- The node sees your request. Without `--rpc` or `ETH_RPC_URL` that is a public node: dRPC for Ethereum, PublicNode for Base or Arbitrum’s own.
+- The node sees your request. Without `--rpc` or `ETH_RPC_URL` that is a public node: dRPC for Ethereum, or PublicNode for Arbitrum, Base, BNB Chain and Polygon. Other chains need your own node. Optimism’s public nodes refused the simulation when we tried.
 
 ## Develop
 

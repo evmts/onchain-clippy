@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: beforeyousign-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Decoder, replay, command line and page

@@ -23,7 +23,7 @@ let current = null
 
 function where() {
 	const custom = $('node').value.trim()
-	let host = 'a public Ethereum node'
+	let host = 'a public node'
 	if (custom) host = URL.canParse(custom) ? new URL(custom).host : 'the node below'
 	$('where').textContent = `Runs on ${host}`
 }

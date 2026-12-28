@@ -1,6 +1,6 @@
 import { MAX_UINT256, PERMIT2, SELECTOR, encode } from './abi.js'
 import { limitRequest, readCalls, readSignature, recognizes } from './decode.js'
-import { Replay, drain, drainGateway, number, offCalls, survey } from './replay.js'
+import { Replay, drain, drainGateway, number, offCalls, survey, withGas } from './replay.js'
 import { readRequest } from './request.js'
 import { describe } from './words.js'
 
@@ -38,7 +38,7 @@ export async function explain(input, { provider, account, chainId } = {}) {
 
 	const replay = new Replay(provider)
 	await replay.pin(request.chainId)
-	const effects = signature ? signature.calls : request.calls
+	const effects = withGas(signature ? signature.calls : request.calls)
 	const named = signature ? signature.grants : readCalls(request.calls)
 	const [found, accountKind] = await Promise.all([
 		survey(replay, base.account, effects, named),
