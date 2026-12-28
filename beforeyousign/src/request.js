@@ -80,21 +80,24 @@ function readTyped(value) {
 
 /**
  * @param {string | object} input  A JSON-RPC request, a transaction or EIP-712 typed data, as an object or JSON text.
- * @param {{ account?: string, chainId?: number | string }} [options]  Used when the request does not name them.
+ * @param {{ account?: string, chainId?: number | string, to?: string }} [options]  Used when the request does not name them.
+ *   `to` is only for bare hex data.
  */
 export function readRequest(input, options = {}) {
 	let raw = input
 	if (typeof raw === 'string') {
+		// Many wallets show only this hex and the contract it goes to.
 		if (/^\s*0x[\da-f]*\s*$/i.test(raw)) {
-			throw new RequestError(
-				'That is only the data field. Paste it with the signer and the contract, like {"from": "0x…", "to": "0x…", "data": "0x…"}',
-			)
-		}
-		try {
-			raw = JSON.parse(raw)
-		} catch {
-			throw new RequestError('That is not JSON. Paste the whole request, from the first { to the last }')
-		}
+			if (!options.to) throw new RequestError('That is only the data. Add the contract it is sent to')
+			raw = { to: options.to, data: raw.trim() }
+			if (options.account) raw.from = options.account
+			if (options.chainId) raw.chainId = options.chainId
+		} else
+			try {
+				raw = JSON.parse(raw)
+			} catch {
+				throw new RequestError('That is not JSON. Paste the whole request, from the first { to the last }')
+			}
 	}
 	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new RequestError('Paste one request object')
 	const account = options.account ? address(options.account, 'The account') : null

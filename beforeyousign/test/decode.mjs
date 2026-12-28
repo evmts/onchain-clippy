@@ -28,7 +28,7 @@ test('bad input says what to fix', () => {
 	const cases = [
 		['nope', /not JSON/],
 		['[]', /one request/],
-		['0x095ea7b3', /only the data field/],
+		['0x095ea7b3', /only the data/],
 		[{ to: TOKEN, data: '0x' }, /account that will sign/],
 		[send('0x095'), /complete hex/],
 		[send('0x', { value: 2 ** 60 }), /lost precision/],

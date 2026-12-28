@@ -116,6 +116,21 @@ try {
 		await page.keyboard.press('Enter')
 		await page.getByText('took 1,250').first().waitFor()
 	})
+	await check('runs the bare data a wallet shows', async (page) => {
+		const [{ from, to, data }] = request.params
+		await paste(page, data)
+		await page.getByText('Add the contract it is sent to').waitFor()
+		assert.equal(await page.evaluate(() => document.activeElement.id), 'to')
+		await page.keyboard.type(to)
+		await page.keyboard.press('Enter')
+		await page.getByText('Add the account that will sign').waitFor()
+		await page.keyboard.type(from)
+		await page.keyboard.press('Enter')
+		await page.getByText('took 1,250').first().waitFor()
+		await page.locator('#limit').fill('25')
+		await page.locator('#limit').press('Enter')
+		await page.getByText('up to 25').first().waitFor()
+	})
 	await check('a failed node clears the old answer', async (page) => {
 		await headline(page).waitFor()
 		await paste(page, request, 'http://127.0.0.1:9')

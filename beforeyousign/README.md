@@ -45,6 +45,12 @@ node src/cli.js request.json --rpc http://localhost:8545
 node src/cli.js request.json --limit 100    # the same request, asking for less
 ```
 
+Some wallets show only the hex data and the contract. That is enough:
+
+```sh
+echo 0x095ea7b3… | node src/cli.js --to 0xTOKEN --account 0xYOU
+```
+
 `--json` prints the full report. The exit code is 0 when the request was explained, 1 when it could not run, 2 for bad input, 3 when we do not understand the request or cannot run it and 4 when the contract would refuse it now.
 
 **In your wallet or app.** Pass a node that supports `eth_simulateV1`, or any EIP-1193 provider connected to one:

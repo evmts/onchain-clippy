@@ -28,16 +28,17 @@ function where() {
 	$('where').textContent = `Runs on ${host}`
 }
 
-async function run(input, { limit = null, original = input } = {}) {
+async function run(pasted, { limit = null, original = null } = {}) {
 	const mine = ++turn
 	$('problem').textContent = ''
 	$('request').removeAttribute('aria-invalid')
-	const options = { account: $('account').value.trim() || undefined }
+	const options = { account: $('account').value.trim() || undefined, to: $('to').value.trim() || undefined }
 	$('go').disabled = true
 	$('result').setAttribute('aria-busy', 'true')
 	$('status').textContent = 'Running'
 	try {
-		const request = readRequest(input, options)
+		const request = readRequest(pasted, options)
+		const input = request.raw
 		const chainId = request.chainId ?? 1
 		const url = $('node').value.trim() || publicNode(chainId)
 		if (!url) throw new RequestError(`Add a node for chain ${chainId} below`)
@@ -49,7 +50,7 @@ async function run(input, { limit = null, original = input } = {}) {
 			chainId: request.chainId ?? undefined,
 		})
 		if (mine !== turn) return
-		show(report, { original, input, limit, live: true })
+		show(report, { original: original ?? input, input, limit, live: true })
 	} catch (error) {
 		if (mine !== turn) return
 		$('result').replaceChildren()
@@ -58,8 +59,10 @@ async function run(input, { limit = null, original = input } = {}) {
 			`${known ? error.message : 'Something went wrong on this page'}.${error instanceof NodeError ? ' Nothing was explained. Try again or use another node below.' : ''}`
 		if (!known) console.error(error)
 		const missing = /account that will sign|different account/.test(error.message)
-		if (missing || error instanceof NodeError || /node/.test(error.message)) $('settings').open = true
+		const contract = /contract it is sent to/.test(error.message)
+		if (missing || contract || error instanceof NodeError || /node/.test(error.message)) $('settings').open = true
 		if (missing) $('account').focus()
+		else if (contract) $('to').focus()
 		else if (error instanceof RequestError) $('request').setAttribute('aria-invalid', 'true')
 		$('status').textContent = ''
 	} finally {

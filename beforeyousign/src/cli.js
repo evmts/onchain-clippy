@@ -12,6 +12,7 @@ const HELP = `See what a token permission allows before you sign it.
 
   --rpc <url>       Ethereum node to run on. It must support eth_simulateV1
   --account <0x…>   who will sign, when the request does not say
+  --to <0x…>        the contract, when you only have the data your wallet shows
   --chain <id>      which chain, when the request does not say (default 1)
   --limit <amount>  explain the same request with a smaller limit, such as 100
   --json            print the full report
@@ -70,6 +71,7 @@ async function main() {
 		options: {
 			rpc: { type: 'string' },
 			account: { type: 'string' },
+			to: { type: 'string' },
 			chain: { type: 'string' },
 			limit: { type: 'string' },
 			example: { type: 'string' },
@@ -86,9 +88,10 @@ async function main() {
 			throw new RequestError(`No example called ${values.example}. Try: ${Object.keys(examples(0)).join(', ')}`)
 	} else input = readFileSync(positionals[0] ?? 0, 'utf8')
 
-	const options = { account: values.account, chainId: values.chain }
+	const options = { account: values.account, chainId: values.chain, to: values.to }
 	const { readRequest } = await import('./request.js')
 	const request = readRequest(input, options)
+	input = request.raw
 	const chainId = request.chainId ?? 1
 	const url = values.rpc ?? process.env.ETH_RPC_URL ?? publicNode(chainId)
 	if (!url) throw new RequestError(`Add --rpc with a node for chain ${chainId}`)

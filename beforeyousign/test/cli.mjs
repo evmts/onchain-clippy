@@ -44,6 +44,16 @@ test('--limit explains and prints the smaller request', async () => {
 	assert.equal((await run(['--rpc', chain.url, '--limit', 'lots'], request)).code, 2)
 })
 
+test('explains the bare data a wallet shows', async () => {
+	const [{ from, to, data }] = JSON.parse(request).params
+	const { code, stdout } = await run(['--rpc', chain.url, '--to', to, '--account', from, '--limit', '25'], data)
+	assert.equal(code, 0)
+	assert.match(stdout, /up to 25 COIN in total/)
+	const alone = await run(['--rpc', chain.url], data)
+	assert.equal(alone.code, 2)
+	assert.match(alone.stderr, /only the data. Add the contract/)
+})
+
 test('--json is valid JSON', async () => {
 	const { stdout } = await run(['--rpc', chain.url, '--json'], request)
 	assert.equal(JSON.parse(stdout).grants[0].steps[0].taken, '1250000000')
