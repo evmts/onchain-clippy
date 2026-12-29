@@ -21,25 +21,23 @@ extra-experimental-features = nix-command flakes
 The Nix dev env can be activated automatically upon entering the project root directory.
 Follow this [docs page](https://nix.dev/guides/recipes/direnv#automatic-direnv) for the instructions.
 
-## Chrome Extension Development
+## Chrome extension development
 
-To develop the Chrome extension locally:
+Use Node from [`.nvmrc`](.nvmrc), pnpm 9.15.9 and Bun. Run these commands
+from the repository root to reproduce the [CI build](.github/workflows/bun.yml).
 
-1. Build the extension:
-```bash
-cd app/extension
-pnpm install
-pnpm build
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm --filter @onchain-clippy/extension run build
 ```
 
-2. Load the extension in Chrome:
-   - Open Chrome and navigate to `chrome://extensions/`
-   - Enable "Developer mode" in the top right
-   - Click "Load unpacked" and select the `app/extension/dist` directory
-   - The extension icon should appear in your Chrome toolbar
+In `chrome://extensions/`, enable **Developer mode**, click **Load unpacked**
+and select **`app/extension/dist/build`**. This directory contains
+`manifest.json`. The popup links to the Helios setup instructions.
 
-3. Development workflow:
-   - Make changes to files in `app/extension/src`
-   - Run `pnpm build` to rebuild
-   - Click the refresh icon on the extension card in `chrome://extensions/`
-   - Click the extension icon to see your changes
+To try the development build, run
+`pnpm --filter @onchain-clippy/extension run dev` and load
+**`app/extension/dist/dev`** instead. After editing `app/extension/src`,
+rerun the same command and click **Reload** on the extension card.
+The [package scripts](app/extension/package.json) set the build mode,
+and [Vite](app/extension/vite.config.ts) selects the output directory.

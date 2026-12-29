@@ -1,7 +1,5 @@
 # Onchain Clippy 📎✨
 
-> "Looks like you're trying to buy a shitcoin! Would you like help staying safe?" - Your trusted AI assistant running in a Trusted Execution Environment (TEE)
-
 [![CI](https://github.com/evmts/onchain-clippy/actions/workflows/bun.yml/badge.svg)](https://github.com/evmts/onchain-clippy/actions/workflows/bun.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Twitter Follow](https://img.shields.io/twitter/follow/FUCORY?style=social)](https://twitter.com/FUCORY)
@@ -11,23 +9,18 @@
 
 ## 🌟 What is this chaos?
 
-Imagine if Clippy:
-- Helped you avoid getting rekt
-- Ran in a secure TEE (fancy computer prison)
-- Understood smart contracts better than anon devs
-- Was still kinda annoying (but in a good way)
-- Could save you from yourself
+What if a paperclip could explain a transaction before you signed it?
 
-That's what we're building! A chaotic good AI assistant that:
-- Runs an Ethereum light client in a Trusted Execution Environment (TEE)
-- Checks if you're about to NGMI before you NGMI
-- Simulates transactions so you don't have to find out the hard way
-- Uses AI to analyze contracts, domains, and vibe check everything
-- Actually answers your questions (and might even be right!)
+## 🛠️ Features
 
-## 🏆 Bounty Program
-
-Up to 42,069 AI16z tokens are up for grabs! Check our issues for bounty-eligible tasks. May the odds be ever in your favor!
+- Run the Helios light client with Docker Compose using the steps below.
+- The [Chrome extension prototype](app/extension/src/popup.html) links to
+  the setup guide. The popup doesn't show transaction warnings or answer
+  questions. The [contributor guide](CONTRIBUTING.md#chrome-extension-development)
+  explains how to load the extension.
+- The [preview code](app/extension/src/entries/background/preview.ts) handles
+  contract call inputs. AI contract analysis, domain checks and chat are
+  roadmap items.
 
 ## 🚀 Getting Started
 
@@ -65,17 +58,7 @@ bun run test
 pnpm --filter @onchain-clippy/extension run build
 ```
 
-## 🛠️ Features
-
-- **Secure Light Client**: Your very own Ethereum light client chillin' in a TEE
-- **Smart Contract Detective**: "This contract looks sus..." - Clippy, probably
-- **Transaction Crystal Ball**: See the future (of your transaction) before it happens
-- **AI Safety Squad**: Domain checking, contract scanning, general paranoia
-- **Your Web3 Bestie**: Ask anything! Results may vary but they'll be entertaining
-
 ## 🤝 Join the Chaos (Contributing)
-
-We've got 42,069 AI16z tokens to distribute to the brave souls who help bring this beautiful disaster to life! Here's how to join:
 
 1. Fork it like it's hot
 2. Create your feature branch (`git checkout -b feature/chaos-enhancement`)
@@ -85,14 +68,12 @@ We've got 42,069 AI16z tokens to distribute to the brave souls who help bring th
 
 ## 🎯 The Master Plan
 
-Our first mission: YOLO a POC into existence and see what kind of beautiful chaos emerges! 🌪️ LFG! 🚀
-
-- [x] Basic light client in TEE (it works!)
+- [x] Helios light client setup for a host with a TEE socket
 - [ ] AI contract analysis (teaching AI to read). Get verified contract from etherscan and have clippy check for obvious vulnerabilities
 - [ ] Transaction simulation (what could go wrong?). Simulate contract call with [tevm](http://tevm.sh) and have AI let user know the results of the contract call
 - [ ] Domain verification (trust no one). Have clippy check the url to make sure they are at the url they expect
 - [ ] Interactive AI assistant (may become sentient)
-- [ ] Social media presense. Let clippy promote himself on X and Farcaster
+- [ ] Social media presence. Let clippy promote himself on X and Farcaster
 
 ## 💡 The Origin Story
 
@@ -114,28 +95,23 @@ While Clippy has grown since the old days working in corporate America, he remai
 
 ![image](https://github.com/user-attachments/assets/532f6e93-e75e-45f6-abea-d5be77cab802)
 
+## 🏆 Bounty Program
+
+The original bounty announcement described a pool of 42,069 AI16z tokens.
+Check the [current issues](https://github.com/evmts/onchain-clippy/issues)
+for eligibility and terms before starting bounty work. The original program
+required an issue assignment before submission and requested an SNS address
+in the PR description for distribution.
+
 ## 👩‍💻 Contributing Guidelines
 
-To maintain order in the chaos and ensure fair bounty distribution:
-
-1. **Issue Assignment**: 
-   - Contributors MUST be assigned to an issue before submitting PRs for bounty-eligible work
-   - Comment on the issue you want to work on and wait for assignment
-   - Unassigned PRs will not be eligible for bounty rewards
-
-2. **SNS Requirement**:
-   - All contributions must include your SNS address for token distribution
-   - Add your SNS to your PR description: `SNS: your-name.sol`
-   - No SNS = No tokens (but we still love you!)
-   - If you provide a regular solana address we will likely angerly still gift
-
-3. **PR Process**:
+1. **PR Process**
    - Reference the issue number in your PR: `Fixes #123`
    - Include a brief description of your changes
    - Add tests if applicable
    - Keep PRs focused and atomic
 
-4. **Code Style**:
+2. **Code Style**
    - Follow existing code formatting
    - Add comments for complex logic
    - Keep Clippy happy (he's seen some things)
@@ -144,7 +120,7 @@ Remember: Quality > Quantity. We're building something special here! 🚀
 
 ## 📄 License
 
-MIT License - Because sharing is caring (and legally required)
+[MIT License](LICENSE)
 
 ## 🙏 Special Thanks
 
