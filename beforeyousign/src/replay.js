@@ -136,7 +136,12 @@ export class Replay {
 
 /** Revert reasons are written by the contract, so they are data to quote, never instructions. */
 function reason(call) {
-	const data = call.returnData ?? '0x'
+	// Some nodes put the revert bytes in error.data and leave returnData empty.
+	let data = call.returnData ?? '0x'
+	const nested = call.error?.data
+	if (data === '0x' && typeof nested === 'string' && /^0x(?:[0-9a-f]{2})+$/i.test(nested)) {
+		data = nested
+	}
 	if (data.startsWith('0x08c379a0')) {
 		try {
 			return text(`0x${data.slice(10)}`, 80) || null
