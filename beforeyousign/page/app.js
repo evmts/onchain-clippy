@@ -28,6 +28,20 @@ function where() {
 	$('where').textContent = `Runs on ${host}`
 }
 
+function invalidate() {
+	turn++
+	$('go').disabled = false
+	$('result').removeAttribute('aria-busy')
+	$('status').textContent = ''
+	$('problem').textContent = ''
+	$('request').removeAttribute('aria-invalid')
+}
+
+// Replacing the result removes the button or field that started the run.
+function losingFocus() {
+	return $('result').contains(document.activeElement) || document.activeElement === document.body
+}
+
 async function run(pasted, { limit = null, original = null } = {}) {
 	const mine = ++turn
 	$('problem').textContent = ''
@@ -53,6 +67,7 @@ async function run(pasted, { limit = null, original = null } = {}) {
 		show(report, { original: original ?? input, input, limit, live: true })
 	} catch (error) {
 		if (mine !== turn) return
+		const lost = losingFocus()
 		$('result').replaceChildren()
 		const known = error instanceof RequestError || error instanceof NodeError
 		$('problem').textContent =
@@ -63,7 +78,10 @@ async function run(pasted, { limit = null, original = null } = {}) {
 		if (missing || contract || error instanceof NodeError || /node/.test(error.message)) $('settings').open = true
 		if (missing) $('account').focus()
 		else if (contract) $('to').focus()
-		else if (error instanceof RequestError) $('request').setAttribute('aria-invalid', 'true')
+		else {
+			if (error instanceof RequestError) $('request').setAttribute('aria-invalid', 'true')
+			if (lost) $('problem').focus()
+		}
 		$('status').textContent = ''
 	} finally {
 		if (mine === turn) {
@@ -107,10 +125,8 @@ function show(report, view) {
 				)
 			: null,
 	]
-	const inside = $('result').contains(document.activeElement)
+	const lost = view.live && losingFocus()
 	$('result').replaceChildren(...parts.filter(Boolean))
-	// Replacing the result removes the button or field that started the run. Do not drop a keyboard user at the top.
-	const lost = view.live && (inside || document.activeElement === document.body)
 	if (lost) $('headline').focus()
 	$('status').textContent = lost ? '' : report.headline
 }
@@ -183,6 +199,12 @@ function less(grant, report, view) {
 		'aria-describedby': 'limit-problem',
 	})
 	const problem = el('p', { id: 'limit-problem', class: 'problem', role: 'alert' })
+	input.addEventListener('input', () => {
+		// Keep this draft in place if a previous run finishes while the user is typing.
+		invalidate()
+		input.removeAttribute('aria-invalid')
+		problem.textContent = ''
+	})
 	const submit = (event) => {
 		event.preventDefault()
 		const value = parseAmount(input.value, decimals)
@@ -277,11 +299,8 @@ function mark(active) {
 	)
 }
 function choose(name, request) {
-	turn++
+	invalidate()
 	$('request').value = JSON.stringify(request, null, 1)
-	$('problem').textContent = ''
-	$('go').disabled = false
-	$('result').removeAttribute('aria-busy')
 	mark(name)
 	if (recorded[name] && !$('node').value.trim()) {
 		// The recording has its own deadlines, so show the request it was made from.
@@ -303,11 +322,7 @@ $('form').addEventListener('submit', (event) => {
 $('request').addEventListener('input', () => mark(null))
 // A result must never sit beside a request it does not describe.
 $('form').addEventListener('input', () => {
-	turn++
-	$('go').disabled = false
-	$('result').removeAttribute('aria-busy')
-	$('problem').textContent = ''
-	$('status').textContent = ''
+	invalidate()
 	$('result').replaceChildren(el('p', { class: 'source' }, 'You changed the request. Run it to see what it allows.'))
 })
 $('request').addEventListener('keydown', (event) => {

@@ -81,6 +81,94 @@ try {
 		assert.equal(await headline(page).count(), 0)
 		await page.getByText('You changed the request').waitFor()
 	})
+	await check('editing a request or choosing an example clears its invalid state', async (page) => {
+		const input = page.locator('#request')
+		for (const edit of [() => input.fill(' '), () => page.locator('#examples button').first().press('Enter')]) {
+			await input.fill('')
+			await input.press('Control+Enter')
+			assert.equal(await input.getAttribute('aria-invalid'), 'true')
+			await edit()
+			assert.equal(await input.getAttribute('aria-invalid'), null)
+			assert.equal(await page.locator('#problem').textContent(), '')
+		}
+		await headline(page).waitFor()
+	})
+	await check('correcting a limit clears its validation message', async (page) => {
+		const input = page.locator('#limit')
+		await input.fill('lots')
+		await input.press('Enter')
+		assert.equal(await input.getAttribute('aria-invalid'), 'true')
+		await input.fill('100')
+		assert.equal(await input.getAttribute('aria-invalid'), null)
+		assert.equal(await page.locator('#limit-problem').textContent(), '')
+	})
+
+	// Hold only this page's local node calls. Wait for the response bodies too so a late reply
+	// has finished updating the page before checking the draft.
+	const holdLimit = async (page) => {
+		await paste(page, request)
+		const input = page.locator('#limit')
+		await input.fill('100')
+		await page.evaluate(() => {
+			const gate = Promise.withResolvers()
+			const fetch = window.fetch
+			window.release = gate.resolve
+			window.pending = 0
+			window.fetch = async (...args) => {
+				window.pending++
+				try {
+					if (await gate.promise) throw new Error('Test node unavailable')
+					const response = await fetch(...args)
+					const body = await response.json()
+					return { status: response.status, json: async () => body }
+				} finally {
+					window.pending--
+				}
+			}
+		})
+		await input.press('Enter')
+		await page.waitForFunction(() => window.pending > 0)
+		assert.equal(await page.locator('#result').getAttribute('aria-busy'), 'true')
+		return async (fail) => {
+			await page.evaluate((fail) => window.release(fail), fail)
+			await page.waitForFunction(() => window.pending === 0)
+		}
+	}
+	for (const fail of [false, true]) {
+		await check(`editing a limit ignores a late ${fail ? 'failure' : 'success'}`, async (page) => {
+			const release = await holdLimit(page)
+			const input = page.locator('#limit')
+			await input.fill('25')
+			await release(fail)
+			assert.equal(await page.evaluate(() => document.activeElement.id), 'limit')
+			assert.equal(await input.inputValue(), '25')
+			assert.equal(await page.locator('#problem').textContent(), '')
+			assert.equal(await page.locator('#result').getAttribute('aria-busy'), null)
+			assert.ok(await page.locator('#go').isEnabled())
+			assert.equal(await page.locator('#status').textContent(), '')
+			assert.match(await headline(page).textContent(), /now and whenever more arrives/)
+		})
+	}
+	await check(
+		'a failed limit focuses the visible error after removing the input',
+		async (page) => {
+			const release = await holdLimit(page)
+			await release(true)
+			const problem = page.locator('#problem')
+			assert.match(await problem.textContent(), /Nothing was explained/)
+			assert.equal(await page.evaluate(() => document.activeElement.id), 'problem')
+			const box = await problem.boundingBox()
+			assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height)
+		},
+		{ viewport: { width: 320, height: 650 } },
+	)
+	await check('a failed limit leaves focus alone outside the result', async (page) => {
+		const release = await holdLimit(page)
+		await page.locator('#request').focus()
+		await release(true)
+		assert.match(await page.locator('#problem').textContent(), /Nothing was explained/)
+		assert.equal(await page.evaluate(() => document.activeElement.id), 'request')
+	})
 	await check('says which chain it assumed', async (page) => {
 		const { chainId, ...open } = request.params[0]
 		assert.ok(chainId)
