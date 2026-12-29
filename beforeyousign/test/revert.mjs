@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Replay } from '../src/replay.js'
 
-const expired = '0xd81b2f2e' + '0'.repeat(64)
-const insufficient = '0xf96fb071' + '0'.repeat(64)
+const expired = `0xd81b2f2e${'0'.repeat(64)}`
+const insufficient = `0xf96fb071${'0'.repeat(64)}`
 
 async function replay(result) {
 	const provider = {
