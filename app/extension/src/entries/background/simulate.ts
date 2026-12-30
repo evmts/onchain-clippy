@@ -58,9 +58,16 @@ export async function resolveSimulateArgs(address: string, chainId: number): Pro
 			throw new SimulatorError('No ABI found for address')
 		}
 
-		const formattedAbi = formatAbi(result.abi)
+		// Human-readable signatures omit anonymity. Match by position because events can be overloaded.
+		const abi = parseAbi(formatAbi(result.abi)).map((item, index) => {
+			const source = result.abi[index]
+			if (item.type === 'event' && source?.type === 'event' && 'anonymous' in source && source.anonymous === true) {
+				return { ...item, anonymous: true }
+			}
+			return item
+		})
 
-		return { abi: parseAbi(formattedAbi), rpcUrl: client.chain.rpcUrls.default.http[0], chain: client.chain }
+		return { abi, rpcUrl: client.chain.rpcUrls.default.http[0], chain: client.chain }
 	} catch (error) {
 		if (error instanceof Error && error.message.includes('timed out')) {
 			throw new SimulatorError(`Operation timed out after ${TIMEOUT_MS}ms`, error)

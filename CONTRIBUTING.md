@@ -41,3 +41,10 @@ To try the development build, run
 rerun the same command and click **Reload** on the extension card.
 The [package scripts](app/extension/package.json) set the build mode,
 and [Vite](app/extension/vite.config.ts) selects the output directory.
+
+### Testing simulation inputs
+
+Run `bun test test/simulation-abi.test.ts` from the repository root.
+The test stubs contract discovery and runs the extension's ABI conversion
+offline. An anonymous event omits the signature topic from its logs.
+Keep its flag on the original overload when normalizing event declarations.
