@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -109,6 +110,18 @@ function incompressibleBytes(size: number) {
 	return data
 }
 
+// Size boundary fixtures with the same Node executable that runs the benchmark.
+// Bun and Node can use different DEFLATE block sizes for incompressible data.
+function nodeGzipSize(input: string | Uint8Array) {
+	const script =
+		"const bytes = require('node:fs').readFileSync(0); console.log(require('node:zlib').gzipSync(bytes, { level: 6 }).length)"
+	return Number(execFileSync('node', ['-e', script], { input, encoding: 'utf8' }))
+}
+
+const data = incompressibleBytes(gzipLimit)
+const overhead = nodeGzipSize(data) - data.length
+const entrySize = nodeGzipSize(entry)
+
 for (const excess of [0, 1]) {
 	const boundary = excess ? 'one byte over the limit' : 'at the inclusive limit'
 	test(`raw budget ${boundary}`, () => {
@@ -122,11 +135,9 @@ for (const excess of [0, 1]) {
 	})
 
 	test(`gzip budget ${boundary}`, () => {
-		const data = incompressibleBytes(gzipLimit)
 		// Trimming the final uncompressed DEFLATE block preserves the framing overhead.
-		const overhead = Bun.gzipSync(data, { level: 6 }).length - data.length
 		const size = gzipLimit + excess
-		const payload = data.subarray(0, size - overhead - Bun.gzipSync(entry).length)
+		const payload = data.subarray(0, size - overhead - entrySize)
 		const result = measure({ 'entry.js': entry, 'code.wasm': payload })
 		const { totals } = JSON.parse(result.stdout)
 		expect(totals.gzipBytes).toBe(size)
